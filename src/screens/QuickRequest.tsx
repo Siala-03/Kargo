@@ -4,7 +4,7 @@ import { ArrowRight, Loader2, CheckCircle2, MapPin, Minus, Plus, Phone } from 'l
 import { PublicHeader } from '../shared/reefer/PublicHeader'
 import { type QuickInput, dayFromNow } from '../api'
 import { Field, FormError, SpamTrap, inputClass } from '../shared/reefer/Field'
-import { ADDRESS, COUNTRIES, COMMODITIES, REGIONAL_PLACES, TRUCKS } from '../shared/reefer/data'
+import { ADDRESS, COUNTRIES, COMMODITIES, PHONE, REGIONAL_PLACES, TRUCKS } from '../shared/reefer/data'
 
 type Props = Partial<typeof args> & {
   error?: string
@@ -65,9 +65,9 @@ export default function QuickRequest(props: Props) {
                 </li>
               ))}
             </ol>
-            <a href="tel:+250788300400" className="mt-10 inline-flex items-center gap-2 text-sm text-ink-2">
+            <a href={`tel:${PHONE.replaceAll(' ', '')}`} className="mt-10 inline-flex items-center gap-2 text-sm text-ink-2">
               <Phone className="size-4 text-frost" /> Prefer to call?
-              <span className="font-mono font-medium text-ink">+250 788 300 400</span>
+              <span className="font-mono font-medium text-ink">{PHONE}</span>
             </a>
             <p className="mt-3 flex items-center gap-2 text-sm text-ink-2">
               <MapPin className="size-4 text-frost" /> {ADDRESS}

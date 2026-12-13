@@ -1,7 +1,7 @@
 import React from 'react'
 import { Truck, FileCheck2, ListChecks } from 'lucide-react'
 
-import { ADDRESS } from './data'
+import { ADDRESS, PHONE } from './data'
 import { Logo } from './Logo'
 
 export type NavKey = 'trucks' | 'clearing' | 'requests' | 'profile'
@@ -53,7 +53,7 @@ export function AppShell({ active, onNavigate, children, company = 'Inyange Fres
         <div className="mt-auto hidden border-t border-white/10 p-4 lg:block">
           <div className="mb-4 rounded-md bg-nav-2 p-3 text-xs leading-relaxed text-white/70">
             Dispatch desk, 24/7
-            <div className="mt-0.5 font-mono text-[13px] text-white">+250 788 300 400</div>
+            <div className="mt-0.5 font-mono text-[13px] text-white">{PHONE}</div>
             <div className="mt-1.5">{ADDRESS}</div>
           </div>
           <button

@@ -4,6 +4,7 @@ import { type Context, Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { getCookie, setCookie } from 'hono/cookie'
 
+import { PHONE } from '../src/shared/reefer/data.ts'
 import { clearExpiredLimits, createLimit } from './limits.ts'
 import { COLUMNS, readJson, toServiceRequest } from './requests.ts'
 import { staffRoutes } from './staff.ts'
@@ -54,7 +55,7 @@ export function createApp(query: Query, { sendAlerts, clientIp = () => 'local' }
     const r = parseRequest(body)
     // People can't see this field; programs that fill in everything give themselves away.
     if ((body as { trap?: unknown }).trap) {
-      return c.json({ error: 'We could not send this request. Please call +250 788 300 400.' }, 400)
+      return c.json({ error: `We could not send this request. Please call ${PHONE}.` }, 400)
     }
     const ip = clientIp(c)
     const phone = r.contactPhone.replace(/\D/g, '').slice(-9)
@@ -64,7 +65,7 @@ export function createApp(query: Query, { sendAlerts, clientIp = () => 'local' }
       (await perPhone.allow(phone)) &&
       (await overall.allow('all'))
     if (!allowed) {
-      return c.json({ error: 'Too many requests for now. Please try again later or call +250 788 300 400.' }, 429)
+      return c.json({ error: `Too many requests for now. Please try again later or call ${PHONE}.` }, 429)
     }
     const owner = ownerOf(c) ?? startVisit(c)
     const [prefix, sequence] = r.type === 'clearing' ? ['CF-', 'clearing_ref_seq'] : ['KG-', 'truck_ref_seq']

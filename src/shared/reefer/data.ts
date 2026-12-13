@@ -1,4 +1,5 @@
 export const ADDRESS = 'KG 128 St, Kigali, Rwanda'
+export const PHONE = '+250 783 809 328'
 
 export type TruckSize = { tons: number; pallets: number; use: string }
 
