@@ -48,7 +48,7 @@ test('saves each kind of request and lists them newest first', async () => {
     'Export clearance · Cut flowers', '1 × 23t reefer · Dairy products', '2 × 10t reefer · Fresh fruit & vegetables',
   ])
   assert.match(list[0].ref, /^CF-\d+$/)
-  assert.match(list[1].ref, /^FL-\d+$/)
+  assert.match(list[1].ref, /^KG-\d+$/)
   const { rows } = await db.query<{ details: { needsTruck: boolean } }>(`SELECT details FROM requests WHERE type = 'clearing'`)
   assert.equal(rows[0].details.needsTruck, true)
 })

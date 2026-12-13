@@ -67,7 +67,7 @@ export function createApp(query: Query, { sendAlerts, clientIp = () => 'local' }
       return c.json({ error: 'Too many requests for now. Please try again later or call +250 788 300 400.' }, 429)
     }
     const owner = ownerOf(c) ?? startVisit(c)
-    const [prefix, sequence] = r.type === 'clearing' ? ['CF-', 'clearing_ref_seq'] : ['FL-', 'truck_ref_seq']
+    const [prefix, sequence] = r.type === 'clearing' ? ['CF-', 'clearing_ref_seq'] : ['KG-', 'truck_ref_seq']
     const rows = await query(
       `INSERT INTO requests
          (ref, owner_hash, type, title, route, detail, temp, contact_name, contact_phone, details)

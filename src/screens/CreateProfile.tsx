@@ -1,8 +1,8 @@
 import React from 'react'
-import { Snowflake, Loader2, ArrowRight, AlertCircle } from 'lucide-react'
+import { Loader2, ArrowRight, AlertCircle } from 'lucide-react'
 
 import { Field, inputClass } from '../shared/reefer/Field'
-import { BRAND } from '../shared/reefer/data'
+import { Logo } from '../shared/reefer/Logo'
 
 type Props = Partial<typeof args> & {
   onSubmit?: () => void
@@ -21,7 +21,7 @@ export default function CreateProfile(props: Props) {
         <img src={HERO} alt="Reefer truck on a hill road in Rwanda" className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-nav/45" />
         <div className="relative flex h-full flex-col justify-between p-10 text-white">
-          <Logo />
+          <Logo light />
           <div className="rounded-lg bg-nav/80 p-6 backdrop-blur-sm">
             <p className="text-xl font-semibold leading-snug">
               Temperature-controlled trucks from Kigali to Mombasa, Dar es Salaam, Kampala, Goma and Bukavu.
@@ -34,7 +34,7 @@ export default function CreateProfile(props: Props) {
       <main className="overflow-y-auto">
         <div className="mx-auto flex min-h-full max-w-xl flex-col justify-center px-5 py-10 sm:px-10">
           <div className="mb-8 lg:hidden">
-            <Logo dark />
+            <Logo />
           </div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">Create your company profile</h1>
           <p className="mt-1.5 text-sm text-muted">Fill this once. Every truck and clearance request uses it.</p>
@@ -149,14 +149,3 @@ export const argTypes = {
 }
 
 const HERO = 'https://cdn.magicpatterns.com/patterns/generated-images/1af37350-98d9-4a4f-b394-e6be85243274.jpg'
-
-function Logo({ dark }: { dark?: boolean }) {
-  return (
-    <div className="flex items-center gap-2.5">
-      <span className="grid size-8 place-items-center rounded-md bg-frost text-white">
-        <Snowflake className="size-4.5" strokeWidth={2.2} />
-      </span>
-      <span className={`text-[15px] font-semibold tracking-tight ${dark ? 'text-ink' : 'text-white'}`}>{BRAND}</span>
-    </div>
-  )
-}

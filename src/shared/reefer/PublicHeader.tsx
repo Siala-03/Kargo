@@ -1,7 +1,6 @@
 import React from 'react'
-import { Snowflake } from 'lucide-react'
 
-import { BRAND } from './data'
+import { Logo } from './Logo'
 
 type Props = {
   onHome?: () => void
@@ -14,11 +13,8 @@ export function PublicHeader({ onHome, onPartner, onSignIn, current = 'request' 
   return (
     <header className="border-b border-line bg-surface">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-8">
-        <button onClick={onHome} className="flex items-center gap-2.5">
-          <span className="grid size-8 place-items-center rounded-md bg-frost text-white">
-            <Snowflake className="size-4.5" strokeWidth={2.2} />
-          </span>
-          <span className="hidden text-[15px] font-semibold tracking-tight whitespace-nowrap text-ink sm:inline">{BRAND}</span>
+        <button onClick={onHome}>
+          <Logo compact />
         </button>
         <nav className="flex items-center gap-1 sm:gap-2">
           <button

@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronDown, Inbox, Loader2, LogOut, Phone, RefreshCw, Search, Snowflake, Star } from 'lucide-react'
+import { ChevronDown, Inbox, Loader2, LogOut, Phone, RefreshCw, Search, Star } from 'lucide-react'
 
 import { ApiError, currentStaff, listStaffRequests, setRequestStatus, staffLogin, staffLogout } from '../api'
 import { Field, FormError, inputClass } from '../shared/reefer/Field'
-import { BRAND, type RequestStatus, STATUSES, type StaffRequest } from '../shared/reefer/data'
+import { Logo } from '../shared/reefer/Logo'
+import { type RequestStatus, STATUSES, type StaffRequest } from '../shared/reefer/data'
 import { StatusPill } from '../shared/reefer/StatusPill'
 
 const REFRESH_MS = 30_000
@@ -364,15 +365,4 @@ function detailsOf(r: StaffRequest): [string, string][] {
 
 function when(iso: string): string {
   return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-}
-
-function Logo({ light }: { light?: boolean }) {
-  return (
-    <div className="flex items-center gap-2.5">
-      <span className="grid size-8 place-items-center rounded-md bg-frost text-white">
-        <Snowflake className="size-4.5" strokeWidth={2.2} />
-      </span>
-      <span className={`text-[15px] font-semibold tracking-tight ${light ? 'text-white' : 'text-ink'}`}>{BRAND}</span>
-    </div>
-  )
 }

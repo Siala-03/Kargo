@@ -1,7 +1,8 @@
 import React from 'react'
-import { Truck, FileCheck2, ListChecks, Snowflake } from 'lucide-react'
+import { Truck, FileCheck2, ListChecks } from 'lucide-react'
 
-import { BRAND } from './data'
+import { ADDRESS } from './data'
+import { Logo } from './Logo'
 
 export type NavKey = 'trucks' | 'clearing' | 'requests' | 'profile'
 
@@ -18,12 +19,7 @@ export function AppShell({ active, onNavigate, children, company = 'Inyange Fres
     <div className="flex h-screen flex-col bg-page text-ink lg:flex-row">
       <aside className="flex shrink-0 flex-col bg-nav text-white lg:w-64">
         <div className="flex items-center justify-between gap-3 px-4 py-3 lg:px-5 lg:py-5">
-          <div className="flex items-center gap-2.5">
-            <span className="grid size-8 place-items-center rounded-md bg-frost">
-              <Snowflake className="size-4.5" strokeWidth={2.2} />
-            </span>
-            <span className="text-[15px] font-semibold tracking-tight whitespace-nowrap">{BRAND}</span>
-          </div>
+          <Logo light />
           <button
             onClick={() => onNavigate?.('profile')}
             className="grid size-8 place-items-center rounded-full bg-nav-2 text-xs font-semibold lg:hidden"
@@ -58,6 +54,7 @@ export function AppShell({ active, onNavigate, children, company = 'Inyange Fres
           <div className="mb-4 rounded-md bg-nav-2 p-3 text-xs leading-relaxed text-white/70">
             Dispatch desk, 24/7
             <div className="mt-0.5 font-mono text-[13px] text-white">+250 788 300 400</div>
+            <div className="mt-1.5">{ADDRESS}</div>
           </div>
           <button
             onClick={() => onNavigate?.('profile')}

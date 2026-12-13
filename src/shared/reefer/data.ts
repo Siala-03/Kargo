@@ -1,4 +1,4 @@
-export const BRAND = 'Kagoline'
+export const ADDRESS = 'KG 128 St, Kigali, Rwanda'
 
 export type TruckSize = { tons: number; pallets: number; use: string }
 
@@ -84,56 +84,3 @@ export type ServiceRequest = {
   rating?: number
   temp?: string
 }
-
-export const REQUESTS: ServiceRequest[] = [
-  {
-    ref: 'FL-24118',
-    kind: 'Reefer',
-    title: '2 × 10t reefer · Dairy products',
-    route: 'Kigali → Kampala',
-    detail: 'Pickup 14 Jun, 06:00',
-    date: '12 Jun 2025',
-    status: 'Pending',
-    temp: '+2 to +4 °C',
-  },
-  {
-    ref: 'FL-24097',
-    kind: 'Reefer',
-    title: '1 × 23t reefer · Frozen goods',
-    route: 'Mombasa → Kigali',
-    detail: 'Day 3 of 4 · last reading −19.2 °C',
-    date: '8 Jun 2025',
-    status: 'In transit',
-    temp: '−18 °C',
-  },
-  {
-    ref: 'CF-1043',
-    kind: 'Clearing',
-    title: 'Export clearance · Cut flowers',
-    route: 'Kigali International Airport',
-    detail: 'Phytosanitary certificate verified',
-    date: '6 Jun 2025',
-    status: 'Confirmed',
-  },
-  {
-    ref: 'FL-24051',
-    kind: 'Reefer',
-    title: '3 × 5t reefer · Fresh fruit & vegetables',
-    route: 'Musanze → Goma',
-    detail: 'Delivered 2 Jun, 15:40',
-    date: '31 May 2025',
-    status: 'Delivered',
-    temp: '+4 to +8 °C',
-  },
-  {
-    ref: 'FL-23988',
-    kind: 'Reefer',
-    title: '1 × 8t reefer · Meat, poultry & fish',
-    route: 'Kigali → Bukavu',
-    detail: 'Delivered 24 May, 11:10',
-    date: '22 May 2025',
-    status: 'Delivered',
-    rating: 5,
-    temp: '0 to +2 °C',
-  },
-]
