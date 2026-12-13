@@ -25,6 +25,6 @@ export function connectMail(): { send: SendEmail; to: string } | null {
   })
   return {
     to,
-    send: (email) => transport.sendMail({ from: { name: 'FrostLine requests', address: process.env.SMTP_FROM?.trim() || user }, to, ...email }),
+    send: (email) => transport.sendMail({ from: { name: 'Kagoline requests', address: process.env.SMTP_FROM?.trim() || user }, to, ...email }),
   }
 }

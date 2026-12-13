@@ -7,7 +7,7 @@ if (!mail) {
 }
 try {
   await mail.send({
-    subject: 'FrostLine test alert',
+    subject: 'Kagoline test alert',
     text: 'Email alerts are working. You will get a message like this when a new request arrives.\n',
   })
   console.log(`Test email sent to ${mail.to}. Check the spam folder if it does not arrive.`)

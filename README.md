@@ -1,4 +1,4 @@
-# Kargo
+# Kagoline
 
 Exported from [this design](https://www.magicpatterns.com/os/hxR6RCo9sdhw1M71DXvbi6?file=sPaJyh5kM3aSufVRpaBtsp) on [Magic Patterns](https://magicpatterns.com).
 

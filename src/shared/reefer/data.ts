@@ -1,4 +1,4 @@
-export const BRAND = 'FrostLine Logistics'
+export const BRAND = 'Kagoline'
 
 export type TruckSize = { tons: number; pallets: number; use: string }
 

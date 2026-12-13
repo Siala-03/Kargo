@@ -72,7 +72,7 @@ function Login({ error: initialError, onSignedIn }: { error: string; onSignedIn:
       >
         <Logo />
         <h1 className="mt-6 text-xl font-semibold tracking-tight">Dispatch sign in</h1>
-        <p className="mt-1 text-sm text-muted">For FrostLine staff only.</p>
+        <p className="mt-1 text-sm text-muted">For Kagoline staff only.</p>
         <div className="mt-6 grid gap-4">
           <Field label="Email">
             <input name="email" type="email" required autoComplete="username" className={inputClass} />
