@@ -1,0 +1,213 @@
+import { BORDERS, COMMODITIES, COUNTRIES, REGIONAL_PLACES, STATUSES, TRUCKS } from '../src/shared/reefer/data.ts'
+
+/** A problem with what the customer sent. Its message is shown to them. */
+export class InvalidInput extends Error {}
+
+type Input = Record<string, unknown>
+
+export type NewRequest = {
+  type: 'quick' | 'trucks' | 'clearing'
+  title: string
+  route: string
+  detail: string
+  temp: string | null
+  contactName: string
+  contactPhone: string
+  details: Input
+}
+
+export function parseRequest(body: unknown): NewRequest {
+  const input = object(body, 'request')
+  switch (input.type) {
+    case 'quick':
+      return quick(input)
+    case 'trucks':
+      return trucks(input)
+    case 'clearing':
+      return clearing(input)
+    default:
+      throw new InvalidInput('Unknown request type.')
+  }
+}
+
+export function parseRating(body: unknown) {
+  const input = object(body, 'rating')
+  const tags = Array.isArray(input.tags) ? input.tags.slice(0, 10).map((t) => text(t, 'tag', 40)) : []
+  return { stars: whole(input.stars, 'rating', 1, 5), tags, comment: optional(input.comment, 'comment', 1000) }
+}
+
+export function parseLogin(body: unknown) {
+  const input = object(body, 'sign-in')
+  const email = text(input.email, 'email', 200).toLowerCase()
+  if (typeof input.password !== 'string' || !input.password || input.password.length > 200) {
+    throw new InvalidInput('Enter the password.')
+  }
+  return { email, password: input.password }
+}
+
+export function parseStatusChange(body: unknown) {
+  const input = object(body, 'status')
+  return { from: oneOf(input.from, STATUSES, 'status'), to: oneOf(input.to, STATUSES, 'status') }
+}
+
+function quick(input: Input): NewRequest {
+  const routeType = oneOf(input.routeType, ['local', 'regional'], 'route type')
+  const places = routeType === 'local' ? COUNTRIES[0].cities : REGIONAL_PLACES
+  const from = oneOf(input.from, places, 'pickup place')
+  const to = oneOf(input.to, places, 'destination')
+  if (from === to) throw new InvalidInput('Pickup and destination must be different.')
+  const commodity = commodityOf(input.commodity)
+  const pickupDate = date(input.pickupDate, 'pickup date')
+  const size = input.size === 'unsure' ? 'unsure' : truckSize(input.size)
+  const count = whole(input.count, 'number of trucks', 1, 20)
+  return {
+    type: 'quick',
+    title: `${count} × ${size === 'unsure' ? 'reefer (size to confirm)' : `${size}t reefer`} · ${commodity.label}`,
+    route: `${from} → ${to}`,
+    detail: `Pickup ${shortDate(pickupDate)}`,
+    temp: commodity.temp,
+    ...contact(input),
+    details: {
+      routeType, from, to, commodity: commodity.id, pickupDate, size, count,
+      company: optional(input.company, 'company', 200),
+    },
+  }
+}
+
+function trucks(input: Input): NewRequest {
+  const routeType = oneOf(input.routeType, ['local', 'regional'], 'route type')
+  const origin = place(input.origin, 'pickup')
+  if (!Array.isArray(input.stops) || input.stops.length < 1 || input.stops.length > 3) {
+    throw new InvalidInput('Add between one and three drop-offs.')
+  }
+  const stops = input.stops.map((s, i) => place(s, `drop-off ${i + 1}`))
+  if (routeType === 'local' && [origin, ...stops].some((p) => p.country !== 'Rwanda')) {
+    throw new InvalidInput('A local trip must stay inside Rwanda.')
+  }
+  const commodity = commodityOf(input.commodity)
+  const tons = Number(input.tons)
+  if (!(tons > 0 && tons <= 5000)) throw new InvalidInput('Enter the cargo weight in tons.')
+
+  const chosen = object(input.trucks, 'trucks')
+  const fleet = TRUCKS.map((t) => ({ tons: t.tons, count: whole(chosen[t.tons] ?? 0, 'number of trucks', 0, 20) })).filter(
+    (t) => t.count > 0
+  )
+  const capacity = fleet.reduce((sum, t) => sum + t.tons * t.count, 0)
+  if (capacity < tons) throw new InvalidInput('The selected trucks cannot carry all of the cargo.')
+
+  const pickupDate = date(input.pickupDate, 'pickup date')
+  const pickupWindow = text(input.pickupWindow, 'pickup window', 60)
+  return {
+    type: 'trucks',
+    title: `${fleet.map((t) => `${t.count} × ${t.tons}t`).join(', ')} reefer · ${commodity.label}`,
+    route: [origin, ...stops].map((p) => p.city).join(' → '),
+    detail: `Pickup ${shortDate(pickupDate)}, ${pickupWindow}`,
+    temp: commodity.temp,
+    ...contact(input),
+    details: {
+      routeType, origin, stops, commodity: commodity.id, tons, trucks: fleet, pickupDate, pickupWindow,
+      cargoValueUsd: optional(input.cargoValueUsd, 'cargo value', 40),
+      notes: optional(input.notes, 'notes', 2000),
+      withClearing: input.withClearing === true,
+    },
+  }
+}
+
+function clearing(input: Input): NewRequest {
+  const service = oneOf(input.service, ['export', 'import', 'transit'], 'service')
+  const border = oneOf(input.border, BORDERS, 'border post')
+  const commodity = commodityOf(input.commodity)
+  const arrivalDate = date(input.arrivalDate, 'arrival date')
+  return {
+    type: 'clearing',
+    title: `${service[0].toUpperCase()}${service.slice(1)} clearance · ${commodity.label}`,
+    route: border,
+    detail: `Expected at border ${shortDate(arrivalDate)}`,
+    temp: null,
+    ...contact(input),
+    details: {
+      service, border, commodity: commodity.id, arrivalDate,
+      counterparty: text(input.counterparty, service === 'import' ? 'supplier' : 'buyer', 200),
+      hsCode: optional(input.hsCode, 'HS code', 20),
+      declaredValue: text(input.declaredValue, 'declared value', 40),
+      currency: oneOf(input.currency, ['USD', 'RWF', 'KES', 'UGX', 'TZS'], 'currency'),
+      needsTruck: input.needsTruck === true,
+    },
+  }
+}
+
+function contact(input: Input) {
+  const contactName = text(input.contactName, 'contact name', 120)
+  const contactPhone = text(input.contactPhone, 'phone number', 30)
+  const digits = contactPhone.replace(/\D/g, '').length
+  if (!/^\+?[\d\s()-]+$/.test(contactPhone) || digits < 9 || digits > 15) {
+    throw new InvalidInput('Enter a valid phone number.')
+  }
+  return { contactName, contactPhone }
+}
+
+function place(value: unknown, name: string) {
+  const input = object(value, name)
+  const country = COUNTRIES.find((c) => c.name === input.country)
+  if (!country) throw new InvalidInput(`Choose a ${name} country.`)
+  return {
+    country: country.name,
+    city: oneOf(input.city, country.cities, `${name} city`),
+    address: optional(input.address, `${name} address`, 300),
+  }
+}
+
+function commodityOf(value: unknown) {
+  const found = COMMODITIES.find((c) => c.id === value)
+  if (!found) throw new InvalidInput('Choose what you are moving.')
+  return found
+}
+
+function truckSize(value: unknown) {
+  const found = TRUCKS.find((t) => t.tons === value)
+  if (!found) throw new InvalidInput('Choose a truck size.')
+  return found.tons
+}
+
+function object(value: unknown, name: string): Input {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new InvalidInput(`The ${name} is missing.`)
+  return value as Input
+}
+
+function text(value: unknown, name: string, max: number): string {
+  const clean = typeof value === 'string' ? value.trim() : ''
+  if (!clean) throw new InvalidInput(`Enter the ${name}.`)
+  if (clean.length > max) throw new InvalidInput(`The ${name} is too long.`)
+  if (clean.includes('\0')) throw new InvalidInput(`The ${name} contains an invalid character.`)
+  return clean
+}
+
+function optional(value: unknown, name: string, max: number): string | null {
+  return value === undefined || value === null || (typeof value === 'string' && !value.trim()) ? null : text(value, name, max)
+}
+
+function whole(value: unknown, name: string, min: number, max: number): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) {
+    throw new InvalidInput(`The ${name} must be between ${min} and ${max}.`)
+  }
+  return value
+}
+
+function oneOf(value: unknown, options: string[], name: string): string {
+  if (typeof value !== 'string' || !options.includes(value)) throw new InvalidInput(`Choose a valid ${name}.`)
+  return value
+}
+
+function date(value: unknown, name: string): string {
+  const day = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00Z`) : null
+  if (!day || Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== value) {
+    throw new InvalidInput(`Enter a valid ${name}.`)
+  }
+  // A day's slack, as "today" depends on the customer's time zone.
+  if (day.getTime() < Date.now() - 2 * 24 * 60 * 60 * 1000) throw new InvalidInput(`The ${name} is in the past.`)
+  return value as string
+}
+
+function shortDate(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+}

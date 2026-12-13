@@ -1,0 +1,7 @@
+{
+  // Node and Git are installed for this user but are not on the Windows PATH, and PowerShell blocks npm's script.
+  "terminal.integrated.env.windows": {
+    "PATH": "${env:LOCALAPPDATA}\\Programs\\nodejs;${env:LOCALAPPDATA}\\Programs\\MinGit\\cmd;${env:PATH}"
+  },
+  "terminal.integrated.defaultProfile.windows": "Command Prompt"
+}

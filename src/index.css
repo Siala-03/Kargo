@@ -1,0 +1,48 @@
+/* @import url() FONT IMPORTS MUST ALWAYS BE AT THE VERY TOP OF THIS FILE, ABOVE THE TAILWIND IMPORT — DO NOT DELETE THIS COMMENT */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+
+/* CRITICAL: THE FOLLOWING TAILWIND IMPORT MUST NEVER BE DELETED — DO NOT DELETE THIS COMMENT */
+@import 'tailwindcss';
+/* END TAILWIND IMPORTS — ALL OTHER CSS MUST GO BELOW THIS LINE */
+
+@theme {
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --color-page: #f3f5f7;
+  --color-surface: #ffffff;
+  --color-sunken: #eef1f4;
+  --color-line: #dde2e8;
+  --color-line-strong: #c4ccd5;
+  --color-ink: #0f1d2b;
+  --color-ink-2: #3b4a5a;
+  --color-muted: #66768a;
+  --color-nav: #0f1d2b;
+  --color-nav-2: #1b2c3e;
+
+  --color-frost: #0a6e7f;
+  --color-frost-hover: #085c6a;
+  --color-frost-soft: #e3f2f4;
+  --color-frost-ink: #064e5a;
+
+  --color-ok: #1f7a4d;
+  --color-ok-soft: #e4f3ea;
+  --color-warn: #9a5b07;
+  --color-warn-soft: #fbf0dc;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-star: #e09b12;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-page);
+  -webkit-font-smoothing: antialiased;
+}

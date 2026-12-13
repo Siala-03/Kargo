@@ -1,1 +1,32 @@
 # Kargo
+
+Exported from [this design](https://www.magicpatterns.com/os/hxR6RCo9sdhw1M71DXvbi6?file=sPaJyh5kM3aSufVRpaBtsp) on [Magic Patterns](https://magicpatterns.com).
+
+## Getting started
+
+1. `npm install`
+2. Copy `.env.example` to `.env` and paste in your [Neon](https://neon.tech) connection string
+3. `npm run db:setup` creates the database tables (safe to run again)
+4. `npm run dev` starts the website and the API, then open http://localhost:5173
+
+## Dispatch
+
+Staff sign in at http://localhost:5173/dispatch to see every request and change its status.
+`npm run staff:add` adds a staff member, or resets the password of an existing one.
+
+## Email alerts
+
+Fill in `SMTP_USER`, `SMTP_PASS` and `ALERT_TO` in `.env` (see `.env.example`), then run `npm run alerts:test`
+to send a test email. Restart `npm run dev` after changing `.env`.
+
+## Going online
+
+The site runs on [Vercel](https://vercel.com): `npm run build:vercel` builds the website and one function for the API.
+
+1. `npx vercel login`, then `npx vercel link` to create the project
+2. In the project's Settings, under Environment Variables, add `DATABASE_URL`, `SMTP_USER`, `SMTP_PASS` and `ALERT_TO` for Production
+3. `npx vercel --prod` puts the current code online. Repeat it after every change
+
+Run `npm run db:setup` first if `server/schema.ts` has changed.
+
+`npm test` checks the API against a temporary in-memory database, not Neon.

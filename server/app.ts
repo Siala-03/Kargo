@@ -1,0 +1,133 @@
+import { createHash, randomUUID } from 'node:crypto'
+
+import { type Context, Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
+import { getCookie, setCookie } from 'hono/cookie'
+
+import { clearExpiredLimits, createLimit } from './limits.ts'
+import { COLUMNS, readJson, toServiceRequest } from './requests.ts'
+import { staffRoutes } from './staff.ts'
+import { InvalidInput, parseRating, parseRequest } from './validate.ts'
+
+export type Query = (text: string, params?: unknown[]) => Promise<Record<string, unknown>[]>
+
+const COOKIE = 'frostline_visitor'
+
+const MINUTE = 60_000
+
+type Options = {
+  /** Emails dispatch about requests they haven't been told of. Must not throw. */
+  sendAlerts?: () => unknown
+  /** The visitor's address, which spam limits are counted by. */
+  clientIp?: (c: Context) => string
+}
+
+export function createApp(query: Query, { sendAlerts, clientIp = () => 'local' }: Options = {}) {
+  const app = new Hono().basePath('/api')
+
+  // Generous, as mobile networks put many customers behind one address.
+  const perAddress = createLimit(query, 'request-address', 10, 10 * MINUTE)
+  const perAddressDaily = createLimit(query, 'request-address-day', 60, 24 * 60 * MINUTE)
+  const perPhone = createLimit(query, 'request-phone', 5, 60 * MINUTE)
+  const overall = createLimit(query, 'request-all', 300, 60 * MINUTE)
+
+  app.use(bodyLimit({ maxSize: 32 * 1024, onError: (c) => c.json({ error: 'That request is too large.' }, 413) }))
+
+  app.onError((error, c) => {
+    if (error instanceof InvalidInput) return c.json({ error: error.message }, 400)
+    console.error(error)
+    return c.json({ error: 'Something went wrong on our side. Please try again.' }, 500)
+  })
+
+  app.get('/requests', async (c) => {
+    const owner = ownerOf(c)
+    if (!owner) return c.json([])
+    const rows = await query(
+      `SELECT ${COLUMNS} FROM requests WHERE owner_hash = $1 ORDER BY created_at DESC, id DESC LIMIT 200`,
+      [owner]
+    )
+    return c.json(rows.map(toServiceRequest))
+  })
+
+  app.post('/requests', async (c) => {
+    const body = await readJson(c)
+    const r = parseRequest(body)
+    // People can't see this field; programs that fill in everything give themselves away.
+    if ((body as { trap?: unknown }).trap) {
+      return c.json({ error: 'We could not send this request. Please call +250 788 300 400.' }, 400)
+    }
+    const ip = clientIp(c)
+    const phone = r.contactPhone.replace(/\D/g, '').slice(-9)
+    const allowed =
+      (await perAddress.allow(ip)) &&
+      (await perAddressDaily.allow(ip)) &&
+      (await perPhone.allow(phone)) &&
+      (await overall.allow('all'))
+    if (!allowed) {
+      return c.json({ error: 'Too many requests for now. Please try again later or call +250 788 300 400.' }, 429)
+    }
+    const owner = ownerOf(c) ?? startVisit(c)
+    const [prefix, sequence] = r.type === 'clearing' ? ['CF-', 'clearing_ref_seq'] : ['FL-', 'truck_ref_seq']
+    const rows = await query(
+      `INSERT INTO requests
+         (ref, owner_hash, type, title, route, detail, temp, contact_name, contact_phone, details)
+       VALUES ('${prefix}' || nextval('${sequence}'), $1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
+       RETURNING ${COLUMNS}`,
+      [owner, r.type, r.title, r.route, r.detail, r.temp, r.contactName, r.contactPhone, JSON.stringify(r.details)]
+    )
+    // Not awaited: the request is saved, so the customer needn't wait for the email.
+    sendAlerts?.()
+    return c.json(toServiceRequest(rows[0]), 201)
+  })
+
+  app.put('/requests/:ref/rating', async (c) => {
+    const { stars, tags, comment } = parseRating(await readJson(c))
+    const rows = await query(
+      `UPDATE requests SET rating = $1, rating_tags = $2, rating_comment = $3
+       WHERE ref = $4 AND owner_hash = $5 AND status = 'Delivered' AND rating IS NULL
+       RETURNING ${COLUMNS}`,
+      [stars, tags, comment, c.req.param('ref'), ownerOf(c) ?? '']
+    )
+    if (!rows.length) return c.json({ error: 'This trip cannot be rated.' }, 409)
+    return c.json(toServiceRequest(rows[0]))
+  })
+
+  app.route('/staff', staffRoutes(query, clientIp, sendAlerts))
+
+  app.get('/health', (c) => c.json({ ok: true }))
+
+  // Run daily by Vercel. Harmless if anyone else calls it.
+  app.get('/cron/alerts', async (c) => {
+    await clearExpiredLimits(query)
+    sendAlerts?.()
+    return c.json({ ok: true })
+  })
+
+  app.notFound((c) => c.json({ error: 'Not found.' }, 404))
+  return app
+}
+
+/**
+ * There are no accounts yet, so requests belong to the browser that sent them:
+ * a random id in a cookie scripts can't read. Only its hash is stored.
+ */
+function ownerOf(c: Context): string | null {
+  const id = getCookie(c, COOKIE)
+  return id ? hash(id) : null
+}
+
+function startVisit(c: Context): string {
+  const id = randomUUID()
+  setCookie(c, COOKIE, id, {
+    httpOnly: true,
+    sameSite: 'Lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 60 * 60 * 24 * 365,
+  })
+  return hash(id)
+}
+
+function hash(id: string): string {
+  return createHash('sha256').update(id).digest('hex')
+}
