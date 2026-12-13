@@ -66,11 +66,11 @@ export default function QuickRequest(props: Props) {
               ))}
             </ol>
             <a href={`tel:${PHONE.replaceAll(' ', '')}`} className="mt-10 inline-flex items-center gap-2 text-sm text-ink-2">
-              <Phone className="size-4 text-frost" /> Prefer to call?
+              <Phone className="size-4 text-brand-text" /> Prefer to call?
               <span className="font-mono font-medium text-ink">{PHONE}</span>
             </a>
             <p className="mt-3 flex items-center gap-2 text-sm text-ink-2">
-              <MapPin className="size-4 text-frost" /> {ADDRESS}
+              <MapPin className="size-4 text-brand-text" /> {ADDRESS}
             </p>
           </div>
 
@@ -89,7 +89,7 @@ export default function QuickRequest(props: Props) {
                 </p>
                 <button
                   onClick={onCreateProfile}
-                  className="mt-4 flex h-10 items-center gap-2 rounded-md bg-frost px-4 text-sm font-semibold text-white transition-colors duration-150 ease-out hover:bg-frost-hover"
+                  className="mt-4 flex h-10 items-center gap-2 rounded-md bg-brand px-4 text-sm font-semibold text-ink transition-colors duration-150 ease-out hover:bg-brand-hover"
                 >
                   Create a profile <ArrowRight className="size-4" />
                 </button>
@@ -218,7 +218,7 @@ export default function QuickRequest(props: Props) {
               <button
                 type="submit"
                 disabled={state === 'submitting'}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-frost text-sm font-semibold text-white transition-colors duration-150 ease-out hover:bg-frost-hover disabled:opacity-60"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-brand text-sm font-semibold text-ink transition-colors duration-150 ease-out hover:bg-brand-hover disabled:opacity-60"
               >
                 {state === 'submitting' ? (
                   <>
@@ -232,7 +232,7 @@ export default function QuickRequest(props: Props) {
               </button>
               <p className="mt-4 text-center text-sm text-muted">
                 Book often?{' '}
-                <button type="button" onClick={onCreateProfile} className="font-medium text-frost hover:text-frost-hover">
+                <button type="button" onClick={onCreateProfile} className="font-medium text-brand-text hover:text-brand-ink">
                   Create a free profile
                 </button>
               </p>
@@ -268,7 +268,7 @@ function SizeChip({ on, onClick, children }: { on: boolean; onClick: () => void;
       type="button"
       onClick={onClick}
       className={`h-10 rounded-md border text-sm whitespace-nowrap transition-colors duration-150 ease-out ${
-        on ? 'border-frost bg-frost-soft font-medium text-frost-ink' : 'border-line bg-surface text-ink-2 hover:border-line-strong'
+        on ? 'border-brand bg-brand-soft font-medium text-brand-ink' : 'border-line bg-surface text-ink-2 hover:border-line-strong'
       }`}
     >
       {children}

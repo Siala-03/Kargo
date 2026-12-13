@@ -14,22 +14,27 @@
   --color-sunken: #eef1f4;
   --color-line: #dde2e8;
   --color-line-strong: #c4ccd5;
-  --color-ink: #0f1d2b;
+  --color-ink: #0b1f3a;
   --color-ink-2: #3b4a5a;
-  --color-muted: #66768a;
-  --color-nav: #0f1d2b;
-  --color-nav-2: #1b2c3e;
+  --color-muted: #596a7f;
+  --color-nav: #0b1f3a;
+  --color-nav-2: #19335a;
 
-  --color-frost: #0a6e7f;
-  --color-frost-hover: #085c6a;
-  --color-frost-soft: #e3f2f4;
-  --color-frost-ink: #064e5a;
-  --color-frost-light: #7cc7d3;
+  /* Orange is for actions, with dark text on it. brand-text is its readable shade for links. */
+  --color-brand: #ff6b1a;
+  --color-brand-hover: #ff8340;
+  --color-brand-soft: #fff0e6;
+  --color-brand-text: #b84300;
+  --color-brand-ink: #8a3300;
+
+  /* Temperatures, and anything else cold. */
+  --color-ice-soft: #e4f0fc;
+  --color-ice-ink: #14508c;
 
   --color-ok: #1f7a4d;
   --color-ok-soft: #e4f3ea;
-  --color-warn: #9a5b07;
-  --color-warn-soft: #fbf0dc;
+  --color-warn: #735600;
+  --color-warn-soft: #fff4c2;
   --color-danger: #b42318;
   --color-danger-soft: #fdecea;
   --color-star: #e09b12;

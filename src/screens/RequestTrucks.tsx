@@ -99,7 +99,7 @@ export default function RequestTrucks(props: Props) {
             title="Company"
             description="Pulled from your profile."
             aside={
-              <button onClick={() => onNavigate?.('profile')} className="text-sm font-medium text-frost hover:text-frost-hover">
+              <button onClick={() => onNavigate?.('profile')} className="text-sm font-medium text-brand-text hover:text-brand-ink">
                 Edit profile
               </button>
             }
@@ -121,12 +121,12 @@ export default function RequestTrucks(props: Props) {
                     onClick={() => switchRoute(r.id)}
                     aria-pressed={on}
                     className={`flex items-start gap-3 rounded-lg border p-4 text-left transition-colors duration-150 ease-out ${
-                      on ? 'border-frost bg-frost-soft/60' : 'border-line bg-surface hover:border-line-strong'
+                      on ? 'border-brand bg-brand-soft/60' : 'border-line bg-surface hover:border-line-strong'
                     }`}
                   >
                     <span
                       className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border ${
-                        on ? 'border-frost bg-frost' : 'border-line-strong'
+                        on ? 'border-brand bg-brand' : 'border-line-strong'
                       }`}
                     >
                       {on && <span className="size-1.5 rounded-full bg-white" />}
@@ -250,7 +250,7 @@ export default function RequestTrucks(props: Props) {
               {stops.length < 3 && (
                 <button
                   onClick={() => setStops((s) => [...s, { country: local ? 'Rwanda' : 'Uganda', city: local ? RW[0] : 'Kampala' }])}
-                  className="flex w-fit items-center gap-1.5 text-sm font-medium text-frost hover:text-frost-hover"
+                  className="flex w-fit items-center gap-1.5 text-sm font-medium text-brand-text hover:text-brand-ink"
                 >
                   <Plus className="size-4" /> Add drop-off
                 </button>
@@ -275,7 +275,7 @@ export default function RequestTrucks(props: Props) {
                     onClick={() => setCommodity(c.id)}
                     className={`rounded-md border px-3 py-2 text-sm transition-colors duration-150 ease-out ${
                       c.id === commodity
-                        ? 'border-frost bg-frost-soft font-medium text-frost-ink'
+                        ? 'border-brand bg-brand-soft font-medium text-brand-ink'
                         : 'border-line bg-surface text-ink-2 hover:border-line-strong'
                     }`}
                   >
@@ -294,7 +294,7 @@ export default function RequestTrucks(props: Props) {
                   />
                 </Field>
                 <Field label="Temperature setpoint" hint="Set from the commodity">
-                  <div className="flex h-10 items-center gap-2 rounded-md border border-frost/30 bg-frost-soft px-3 font-mono text-sm text-frost-ink">
+                  <div className="flex h-10 items-center gap-2 rounded-md border border-ice-ink/25 bg-ice-soft px-3 font-mono text-sm text-ice-ink">
                     <Thermometer className="size-4" /> {temp}
                   </div>
                 </Field>
@@ -321,7 +321,7 @@ export default function RequestTrucks(props: Props) {
               !matchesSuggestion && tons > 0 ? (
                 <button
                   onClick={() => setCounts(suggestion)}
-                  className="flex items-center gap-1.5 rounded-md bg-frost-soft px-3 py-1.5 text-sm font-medium text-frost-ink transition-colors duration-150 ease-out hover:bg-frost/15"
+                  className="flex items-center gap-1.5 rounded-md bg-brand-soft px-3 py-1.5 text-sm font-medium text-brand-ink transition-colors duration-150 ease-out hover:bg-brand/15"
                 >
                   <Sparkles className="size-3.5" /> Use best fit for {tons}t
                 </button>
@@ -335,7 +335,7 @@ export default function RequestTrucks(props: Props) {
                   <div
                     key={t.tons}
                     className={`flex flex-col rounded-lg border p-4 transition-colors duration-150 ease-out ${
-                      n > 0 ? 'border-frost bg-frost-soft/60' : 'border-line bg-surface'
+                      n > 0 ? 'border-brand bg-brand-soft/60' : 'border-line bg-surface'
                     }`}
                   >
                     <div className="flex items-baseline gap-1">
@@ -408,7 +408,7 @@ export default function RequestTrucks(props: Props) {
                         e.preventDefault()
                         setLicence('RDB-export-licence-2025.pdf')
                       }}
-                      className="flex h-10 items-center justify-center gap-2 rounded-md border border-dashed border-line-strong bg-surface text-sm text-ink-2 transition-colors duration-150 ease-out hover:border-frost hover:text-frost"
+                      className="flex h-10 items-center justify-center gap-2 rounded-md border border-dashed border-line-strong bg-surface text-sm text-ink-2 transition-colors duration-150 ease-out hover:border-brand hover:text-brand-text"
                     >
                       <Upload className="size-4" /> Upload PDF or photo
                     </button>
@@ -419,7 +419,7 @@ export default function RequestTrucks(props: Props) {
                     type="checkbox"
                     checked={withClearing}
                     onChange={(e) => setWithClearing(e.target.checked)}
-                    className="mt-0.5 size-4 accent-frost"
+                    className="mt-0.5 size-4 accent-brand"
                   />
                   <span className="text-sm">
                     <span className="font-medium text-ink">Handle clearing & forwarding for me</span>
@@ -438,7 +438,7 @@ export default function RequestTrucks(props: Props) {
             <div className="border-b border-line p-5">
               <h2 className="text-sm font-semibold text-muted">Your request</h2>
               <div className="mt-3 flex items-start gap-2 text-[15px] font-medium leading-snug">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-frost" />
+                <MapPin className="mt-0.5 size-4 shrink-0 text-brand-text" />
                 <span>
                   {originCity} → {stops.map((s) => s.city).join(' → ')}
                 </span>
@@ -466,7 +466,7 @@ export default function RequestTrucks(props: Props) {
               <button
                 onClick={submit}
                 disabled={submitting || totalTrucks === 0 || !(tons > 0) || capacity < tons}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-frost text-sm font-semibold text-white transition-colors duration-150 ease-out hover:bg-frost-hover disabled:opacity-60"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-brand text-sm font-semibold text-ink transition-colors duration-150 ease-out hover:bg-brand-hover disabled:opacity-60"
               >
                 {submitting ? (
                   <>

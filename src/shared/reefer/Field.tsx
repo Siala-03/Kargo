@@ -48,7 +48,7 @@ export function FormError({ message }: { message?: string }) {
 }
 
 export const inputClass =
-  'h-10 w-full min-w-0 rounded-md border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted/70 outline-none transition-[border-color,box-shadow] duration-150 ease-out focus:border-frost focus:ring-3 focus:ring-frost/15'
+  'h-10 w-full min-w-0 rounded-md border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted/70 outline-none transition-[border-color,box-shadow] duration-150 ease-out focus:border-brand-text focus:ring-3 focus:ring-brand/15'
 
 export function Section({
   title,

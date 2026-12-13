@@ -66,12 +66,12 @@ export default function BecomePartner(props: Props) {
                     onClick={() => setType(t.id)}
                     aria-pressed={on}
                     className={`flex items-start gap-3 rounded-lg border p-4 text-left transition-colors duration-150 ease-out ${
-                      on ? 'border-frost bg-frost-soft/60' : 'border-line bg-surface hover:border-line-strong'
+                      on ? 'border-brand bg-brand-soft/60' : 'border-line bg-surface hover:border-line-strong'
                     }`}
                   >
                     <span
                       className={`grid size-9 shrink-0 place-items-center rounded-md ${
-                        on ? 'bg-frost text-white' : 'bg-sunken text-ink-2'
+                        on ? 'bg-brand text-ink' : 'bg-sunken text-ink-2'
                       }`}
                     >
                       <t.icon className="size-4.5" />
@@ -125,7 +125,7 @@ export default function BecomePartner(props: Props) {
                       <div
                         key={t.tons}
                         className={`flex items-center justify-between rounded-md border px-3 py-2.5 ${
-                          n ? 'border-frost/40 bg-frost-soft/50' : 'border-line bg-surface'
+                          n ? 'border-brand/40 bg-brand-soft/50' : 'border-line bg-surface'
                         }`}
                       >
                         <span className="text-sm font-medium">{t.tons} ton</span>
@@ -190,7 +190,7 @@ export default function BecomePartner(props: Props) {
                       </span>
                     </span>
                     <label
-                      className="relative flex h-8 shrink-0 cursor-pointer focus-within:border-frost items-center gap-1.5 rounded-md border border-line px-3 text-sm text-ink-2 transition-colors duration-150 ease-out hover:border-frost hover:text-frost"
+                      className="relative flex h-8 shrink-0 cursor-pointer focus-within:border-brand-text items-center gap-1.5 rounded-md border border-line px-3 text-sm text-ink-2 transition-colors duration-150 ease-out hover:border-brand hover:text-brand-text"
                     >
                       {files[d.id] ? (
                         'Replace'
@@ -220,7 +220,7 @@ export default function BecomePartner(props: Props) {
               <button
                 onClick={onSubmit}
                 disabled={state === 'submitting'}
-                className="flex h-11 items-center justify-center gap-2 rounded-md bg-frost px-5 text-sm font-semibold whitespace-nowrap text-white transition-colors duration-150 ease-out hover:bg-frost-hover disabled:opacity-60"
+                className="flex h-11 items-center justify-center gap-2 rounded-md bg-brand px-5 text-sm font-semibold whitespace-nowrap text-ink transition-colors duration-150 ease-out hover:bg-brand-hover disabled:opacity-60"
               >
                 {state === 'submitting' ? (
                   <>
@@ -275,7 +275,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       onClick={onClick}
       aria-pressed={on}
       className={`rounded-md border px-3 py-2 text-sm transition-colors duration-150 ease-out ${
-        on ? 'border-frost bg-frost-soft font-medium text-frost-ink' : 'border-line bg-surface text-ink-2 hover:border-line-strong'
+        on ? 'border-brand bg-brand-soft font-medium text-brand-ink' : 'border-line bg-surface text-ink-2 hover:border-line-strong'
       }`}
     >
       {children}
@@ -298,7 +298,7 @@ function Step({ label, onClick, children }: { label: string; onClick: () => void
 function Check2({ label, defaultChecked }: { label: string; defaultChecked?: boolean }) {
   return (
     <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-2">
-      <input type="checkbox" defaultChecked={defaultChecked} className="size-4 accent-frost" />
+      <input type="checkbox" defaultChecked={defaultChecked} className="size-4 accent-brand" />
       {label}
     </label>
   )

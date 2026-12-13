@@ -41,7 +41,7 @@ export default function MyRequests({ requests = [], loadError, submitted, onRetr
           </div>
           <button
             onClick={() => onNavigate?.('trucks')}
-            className="flex h-10 items-center gap-2 rounded-md bg-frost px-4 text-sm font-semibold whitespace-nowrap text-white transition-colors duration-150 ease-out hover:bg-frost-hover"
+            className="flex h-10 items-center gap-2 rounded-md bg-brand px-4 text-sm font-semibold whitespace-nowrap text-ink transition-colors duration-150 ease-out hover:bg-brand-hover"
           >
             <Plus className="size-4" /> New request
           </button>
@@ -69,7 +69,7 @@ export default function MyRequests({ requests = [], loadError, submitted, onRetr
               key={f}
               onClick={() => setFilter(f)}
               className={`-mb-px border-b-2 px-3 py-2.5 text-sm transition-colors duration-150 ease-out ${
-                filter === f ? 'border-frost font-medium text-ink' : 'border-transparent text-muted hover:text-ink'
+                filter === f ? 'border-brand font-medium text-ink' : 'border-transparent text-muted hover:text-ink'
               }`}
             >
               {f}
@@ -93,7 +93,7 @@ export default function MyRequests({ requests = [], loadError, submitted, onRetr
             <p className="mt-1 max-w-xs text-sm text-muted">Your truck bookings and clearance jobs will show here.</p>
             <button
               onClick={() => onNavigate?.('trucks')}
-              className="mt-5 text-sm font-medium text-frost hover:text-frost-hover"
+              className="mt-5 text-sm font-medium text-brand-text hover:text-brand-ink"
             >
               Request your first truck
             </button>
@@ -166,7 +166,7 @@ function RequestRow({
             <button
               onClick={onToggle}
               className={`h-9 rounded-md border px-3.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 ease-out ${
-                open ? 'border-line bg-sunken text-ink' : 'border-frost text-frost hover:bg-frost-soft'
+                open ? 'border-line bg-sunken text-ink' : 'border-brand text-brand-text hover:bg-brand-soft'
               }`}
             >
               {open ? 'Close' : 'Rate this trip'}
@@ -240,7 +240,7 @@ function RatingPanel({ onSubmit }: { onSubmit: (rating: RatingInput) => Promise<
               key={t}
               onClick={() => setTags((x) => (on ? x.filter((y) => y !== t) : [...x, t]))}
               className={`rounded-full border px-3 py-1.5 text-sm transition-colors duration-150 ease-out ${
-                on ? 'border-frost bg-frost-soft text-frost-ink' : 'border-line bg-surface text-ink-2 hover:border-line-strong'
+                on ? 'border-brand bg-brand-soft text-brand-ink' : 'border-line bg-surface text-ink-2 hover:border-line-strong'
               }`}
             >
               {t}
@@ -255,14 +255,14 @@ function RatingPanel({ onSubmit }: { onSubmit: (rating: RatingInput) => Promise<
         value={comment}
         onChange={(e) => setComment(e.target.value)}
         placeholder="Anything we should know? (optional)"
-        className="mt-4 w-full max-w-xl rounded-md border border-line bg-surface px-3 py-2.5 text-sm outline-none transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-muted/70 focus:border-frost focus:ring-3 focus:ring-frost/15"
+        className="mt-4 w-full max-w-xl rounded-md border border-line bg-surface px-3 py-2.5 text-sm outline-none transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-muted/70 focus:border-brand-text focus:ring-3 focus:ring-brand/15"
       />
       <div className="mt-3">
         <FormError message={error} />
         <button
           disabled={!stars || saving}
           onClick={submit}
-          className="h-9 rounded-md bg-frost px-4 text-sm font-semibold text-white transition-colors duration-150 ease-out hover:bg-frost-hover disabled:opacity-50"
+          className="h-9 rounded-md bg-brand px-4 text-sm font-semibold text-ink transition-colors duration-150 ease-out hover:bg-brand-hover disabled:opacity-50"
         >
           Submit rating
         </button>

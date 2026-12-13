@@ -88,7 +88,7 @@ function Login({ error: initialError, onSignedIn }: { error: string; onSignedIn:
         <button
           type="submit"
           disabled={busy}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-frost text-sm font-semibold text-white transition-colors duration-150 ease-out hover:bg-frost-hover disabled:opacity-60"
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-brand text-sm font-semibold text-ink transition-colors duration-150 ease-out hover:bg-brand-hover disabled:opacity-60"
         >
           {busy && <Loader2 className="size-4 animate-spin" />} Sign in
         </button>
@@ -216,7 +216,7 @@ function Board({ name, onSignedOut }: { name: string; onSignedOut: (message?: st
               onClick={() => setFilter(f)}
               aria-pressed={filter === f}
               className={`border-b-2 px-3 py-2.5 text-sm whitespace-nowrap transition-colors duration-150 ease-out ${
-                filter === f ? 'border-frost font-medium text-ink' : 'border-transparent text-muted hover:text-ink'
+                filter === f ? 'border-brand font-medium text-ink' : 'border-transparent text-muted hover:text-ink'
               }`}
             >
               {f}{' '}
@@ -287,7 +287,7 @@ function Row({
           <p className="truncate font-medium">{r.contactName}</p>
           <a
             href={`tel:${r.contactPhone.replace(/[^\d+]/g, '')}`}
-            className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-[13px] text-frost hover:text-frost-hover"
+            className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-[13px] text-brand-text hover:text-brand-ink"
           >
             <Phone className="size-3.5" /> {r.contactPhone}
           </a>

@@ -61,14 +61,14 @@ export default function ClearingForwarding(props: Props) {
                   key={s.id}
                   onClick={() => setService(s.id)}
                   className={`rounded-lg border p-4 text-left transition-colors duration-150 ease-out ${
-                    service === s.id ? 'border-frost bg-frost-soft/60' : 'border-line bg-surface hover:border-line-strong'
+                    service === s.id ? 'border-brand bg-brand-soft/60' : 'border-line bg-surface hover:border-line-strong'
                   }`}
                 >
                   <span className="flex items-center justify-between">
                     <span className="font-medium text-ink">{s.label}</span>
                     <span
                       className={`grid size-4 place-items-center rounded-full border ${
-                        service === s.id ? 'border-frost bg-frost' : 'border-line-strong'
+                        service === s.id ? 'border-brand bg-brand' : 'border-line-strong'
                       }`}
                     >
                       {service === s.id && <span className="size-1.5 rounded-full bg-white" />}
@@ -157,7 +157,7 @@ export default function ClearingForwarding(props: Props) {
                     ) : (
                       <button
                         onClick={() => setUploaded((u) => ({ ...u, [d.id]: `${d.id}-scan.pdf` }))}
-                        className="flex h-8 items-center gap-1.5 rounded-md border border-line px-3 text-sm text-ink-2 transition-colors duration-150 ease-out hover:border-frost hover:text-frost"
+                        className="flex h-8 items-center gap-1.5 rounded-md border border-line px-3 text-sm text-ink-2 transition-colors duration-150 ease-out hover:border-brand hover:text-brand-text"
                       >
                         <Upload className="size-3.5" /> Upload
                       </button>
@@ -185,7 +185,7 @@ export default function ClearingForwarding(props: Props) {
                 type="checkbox"
                 checked={addTruck}
                 onChange={(e) => setAddTruck(e.target.checked)}
-                className="mt-0.5 size-4 accent-frost"
+                className="mt-0.5 size-4 accent-brand"
               />
               <span className="text-sm">
                 <span className="font-medium text-ink">I also need a reefer truck for this shipment</span>
@@ -211,7 +211,7 @@ export default function ClearingForwarding(props: Props) {
               </div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sunken">
                 <div
-                  className="h-full rounded-full bg-frost transition-[width] duration-300 ease-out"
+                  className="h-full rounded-full bg-brand transition-[width] duration-300 ease-out"
                   style={{ width: `${(requiredDone / Math.max(required.length, 1)) * 100}%` }}
                 />
               </div>
@@ -225,7 +225,7 @@ export default function ClearingForwarding(props: Props) {
               <button
                 onClick={() => onSubmit?.({ type: 'clearing', service, needsTruck: addTruck, ...form })}
                 disabled={submitting}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-frost text-sm font-semibold text-white transition-colors duration-150 ease-out hover:bg-frost-hover disabled:opacity-60"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-brand text-sm font-semibold text-ink transition-colors duration-150 ease-out hover:bg-brand-hover disabled:opacity-60"
               >
                 {submitting ? (
                   <>

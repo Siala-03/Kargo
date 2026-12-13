@@ -6,15 +6,15 @@ import React from 'react'
  * the truck is too fine at that size.
  */
 function TruckMark({ light }: { light?: boolean }) {
-  const wheel = light ? 'fill-frost-light' : 'fill-ink'
+  const wheel = light ? 'fill-brand' : 'fill-ink'
   return (
     <svg viewBox="0 0 45 32" className="h-8 w-[45px] shrink-0" aria-hidden="true">
       <path
-        className="fill-frost"
+        className={light ? 'fill-white' : 'fill-ink'}
         d="M5 0h19a5 5 0 0 1 5 5v21H14a5.4 5.4 0 0 0-10 0h-1a3 3 0 0 1-3-3V5a5 5 0 0 1 5-5z"
       />
       <path
-        className="fill-frost"
+        className="fill-brand"
         fillRule="evenodd"
         d="M31 8h6.6a3 3 0 0 1 2.6 1.5l4.1 6.9a5 5 0 0 1 .7 2.5V23a3 3 0 0 1-3 3a5.4 5.4 0 0 0-10 0h-1zM34 11v5.5h6.6l-2.9-4.9a1.2 1.2 0 0 0-1-.6z"
       />
@@ -22,7 +22,7 @@ function TruckMark({ light }: { light?: boolean }) {
         transform="translate(2 .5) scale(.78)"
         d="M9.5 6v20M9.5 16l12.5-10.4M9.5 16l12.5 10.4M16.4 10.3V5.4M16.4 10.3h6M16.4 21.7v4.9M16.4 21.7h6"
         fill="none"
-        stroke="#fff"
+        className={light ? 'stroke-ink' : 'stroke-white'}
         strokeWidth="2.5"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -43,7 +43,7 @@ export function Logo({ light, compact }: { light?: boolean; compact?: boolean })
           compact ? 'sr-only sm:not-sr-only' : ''
         }`}
       >
-        Kago<span className={light ? 'text-frost-light' : 'text-frost'}>line</span>
+        Kago<span className={light ? 'text-brand' : 'text-brand-text'}>line</span>
       </span>
     </span>
   )

@@ -19,7 +19,7 @@ export default function CreateProfile(props: Props) {
     <div className="grid h-screen bg-surface text-ink lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <aside className="relative hidden overflow-hidden bg-nav lg:block">
         <img src={HERO} alt="Reefer truck on a hill road in Rwanda" className="absolute inset-0 size-full object-cover" />
-        <div className="absolute inset-0 bg-nav/45" />
+        <div className="absolute inset-0 bg-linear-to-b from-nav/85 to-nav/40" />
         <div className="relative flex h-full flex-col justify-between p-10 text-white">
           <Logo light />
           <div className="rounded-lg bg-nav/80 p-6 backdrop-blur-sm">
@@ -101,7 +101,7 @@ export default function CreateProfile(props: Props) {
             <button
               type="submit"
               disabled={submitting}
-              className="mt-2 flex h-11 items-center justify-center gap-2 rounded-md bg-frost text-sm font-semibold text-white transition-colors duration-150 ease-out hover:bg-frost-hover disabled:opacity-60"
+              className="mt-2 flex h-11 items-center justify-center gap-2 rounded-md bg-brand text-sm font-semibold text-ink transition-colors duration-150 ease-out hover:bg-brand-hover disabled:opacity-60"
             >
               {submitting ? (
                 <>
@@ -115,7 +115,7 @@ export default function CreateProfile(props: Props) {
             </button>
             <p className="text-center text-sm text-muted">
               Already have a profile?{' '}
-              <button type="button" onClick={onSignIn} className="font-medium text-frost hover:text-frost-hover">
+              <button type="button" onClick={onSignIn} className="font-medium text-brand-text hover:text-brand-ink">
                 Sign in
               </button>
             </p>

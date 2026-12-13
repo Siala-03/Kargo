@@ -62,7 +62,7 @@ export function AppShell({ active, onNavigate, children, company = 'Inyange Fres
               active === 'profile' ? 'bg-white/5' : ''
             }`}
           >
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-frost text-xs font-semibold">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand text-ink text-xs font-semibold">
               {initials(company)}
             </span>
             <span className="min-w-0">
