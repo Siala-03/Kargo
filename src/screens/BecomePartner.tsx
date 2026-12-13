@@ -1,54 +1,79 @@
 import React, { useState } from 'react'
-import { Truck, FileCheck2, Minus, Plus, Upload, Check, Loader2, ArrowRight, CheckCircle2 } from 'lucide-react'
+import { Truck, FileCheck2, Minus, Plus, Loader2, ArrowRight, CheckCircle2 } from 'lucide-react'
 
+import type { PartnerInput } from '../api'
 import { PublicHeader } from '../shared/reefer/PublicHeader'
-import { Field, Section, inputClass } from '../shared/reefer/Field'
-import { TRUCKS, COUNTRIES, BORDERS } from '../shared/reefer/data'
+import { DocList, Field, FormError, Section, SpamTrap, inputClass } from '../shared/reefer/Field'
+import { TRUCKS, COUNTRIES, BORDERS, PARTNER_FEATURES } from '../shared/reefer/data'
 
 type Props = Partial<typeof args> & {
-  onSubmit?: () => void
+  error?: string
+  reference?: string
+  onSubmit?: (input: PartnerInput) => void
   onHome?: () => void
-  onSignIn?: () => void
+  onRequests?: () => void
 }
 
 export default function BecomePartner(props: Props) {
-  const { state, partnerType: initialType, onSubmit, onHome, onSignIn } = { ...args, ...props }
+  const { state, partnerType: initialType, error, reference, onSubmit, onHome, onRequests } = { ...args, ...props }
   const [type, setType] = useState(initialType)
-  const [fleet, setFleet] = useState<Record<number, number>>({ 5: 2, 10: 3, 23: 1 })
-  const [areas, setAreas] = useState<string[]>(['Rwanda', 'Uganda'])
-  const [posts, setPosts] = useState<string[]>([BORDERS[0], BORDERS[2]])
-  const [files, setFiles] = useState<Record<string, string>>({ rdb: 'RDB-certificate.pdf' })
+  const [fleet, setFleet] = useState<Record<number, number>>({})
+  const [areas, setAreas] = useState<string[]>(['Rwanda'])
+  const [posts, setPosts] = useState<string[]>([])
   const trucking = type === 'trucking'
   const totalFleet = Object.values(fleet).reduce((a, b) => a + b, 0)
 
   const toggle = (list: string[], set: (v: string[]) => void, v: string) =>
     set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
+  const submit = (form: HTMLFormElement) => {
+    const data = new FormData(form)
+    const value = (name: string) => String(data.get(name) ?? '')
+    const shared = {
+      company: value('company'),
+      tin: value('tin'),
+      address: value('address'),
+      contactName: value('contactName'),
+      contactPhone: value('contactPhone'),
+      areas,
+    }
+    onSubmit?.(
+      trucking
+        ? { ...shared, type: 'trucking', years: Number(value('years')), fleet, features: data.getAll('features').map(String) }
+        : { ...shared, type: 'clearing', licenceNo: value('licenceNo'), borders: posts }
+    )
+  }
+
   return (
     <div className="flex h-screen flex-col bg-page text-ink">
-      <PublicHeader current="partner" onHome={onHome} onSignIn={onSignIn} />
+      <PublicHeader current="partner" onHome={onHome} onRequests={onRequests} />
       <main className="flex-1 overflow-y-auto">
         {state === 'submitted' ? (
           <div className="mx-auto max-w-lg px-4 py-16 sm:py-24">
             <CheckCircle2 className="size-9 text-ok" />
             <h1 className="mt-4 text-2xl font-semibold tracking-tight">Application received</h1>
             <p className="mt-2 text-ink-2">
-              Our partnerships team checks your documents{trucking ? ' and inspects one reefer unit' : ''} within 3 working
-              days. You'll get an SMS and email when your listing is live.
+              Our team will call you to go through your documents and the next steps. Keep your application number for that call.
             </p>
             <dl className="mt-8 divide-y divide-line rounded-lg border border-line bg-surface text-sm">
               <div className="flex justify-between gap-4 px-4 py-3">
                 <dt className="text-muted">Application</dt>
-                <dd className="font-mono font-medium">PT-0318</dd>
+                <dd className="font-mono font-medium">{reference}</dd>
               </div>
               <div className="flex justify-between gap-4 px-4 py-3">
-                <dt className="text-muted">Listed as</dt>
+                <dt className="text-muted">Applied as</dt>
                 <dd className="font-medium">{trucking ? 'Trucking & logistics' : 'Clearing & forwarding'}</dd>
               </div>
             </dl>
           </div>
         ) : (
-          <div className="mx-auto max-w-3xl px-4 py-8 sm:px-8 sm:py-12">
+          <form
+            className="mx-auto max-w-3xl px-4 py-8 sm:px-8 sm:py-12"
+            onSubmit={(e) => {
+              e.preventDefault()
+              submit(e.currentTarget)
+            }}
+          >
             <header className="mb-8">
               <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">List your company</h1>
               <p className="mt-1.5 max-w-xl text-sm text-muted">
@@ -62,6 +87,7 @@ export default function BecomePartner(props: Props) {
                 const on = t.id === type
                 return (
                   <button
+                    type="button"
                     key={t.id}
                     onClick={() => setType(t.id)}
                     aria-pressed={on}
@@ -88,26 +114,43 @@ export default function BecomePartner(props: Props) {
             <Section title="Company">
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Registered company name" className="sm:col-span-2">
-                  <input className={inputClass} defaultValue={trucking ? 'Nyiramana Cold Transport Ltd' : 'Gatuna Clearing Agency Ltd'} />
+                  <input name="company" required maxLength={200} autoComplete="organization" className={inputClass} />
                 </Field>
                 <Field label="TIN">
-                  <input className={`${inputClass} font-mono`} defaultValue="108 552 019" />
+                  <input
+                    name="tin"
+                    required
+                    maxLength={30}
+                    inputMode="numeric"
+                    placeholder="9 digits"
+                    className={`${inputClass} font-mono`}
+                  />
                 </Field>
-                <Field label={trucking ? 'Years operating reefers' : 'Customs agent licence no.'}>
-                  {trucking ? (
-                    <input type="number" className={`${inputClass} font-mono`} defaultValue={6} />
-                  ) : (
-                    <input className={`${inputClass} font-mono`} defaultValue="RRA/CA/2023/0147" />
-                  )}
-                </Field>
+                {trucking ? (
+                  <Field key="years" label="Years operating reefers">
+                    <input name="years" type="number" required min={0} max={100} className={`${inputClass} font-mono`} />
+                  </Field>
+                ) : (
+                  <Field key="licence" label="Customs agent licence no.">
+                    <input name="licenceNo" required maxLength={60} className={`${inputClass} font-mono`} />
+                  </Field>
+                )}
                 <Field label="Office address" className="sm:col-span-2">
-                  <input className={inputClass} defaultValue="Kicukiro, Gikondo industrial zone, Kigali" />
+                  <input name="address" required maxLength={300} autoComplete="street-address" className={inputClass} />
                 </Field>
                 <Field label="Contact person">
-                  <input className={inputClass} defaultValue="Jean Bosco Habimana" />
+                  <input name="contactName" required maxLength={120} autoComplete="name" placeholder="Full name" className={inputClass} />
                 </Field>
                 <Field label="Phone">
-                  <input className={`${inputClass} font-mono`} defaultValue="+250 783 551 207" />
+                  <input
+                    name="contactPhone"
+                    type="tel"
+                    required
+                    maxLength={30}
+                    autoComplete="tel"
+                    placeholder="07XX XXX XXX"
+                    className={`${inputClass} font-mono`}
+                  />
                 </Field>
               </div>
             </Section>
@@ -116,7 +159,11 @@ export default function BecomePartner(props: Props) {
               <Section
                 title="Reefer fleet"
                 description="Only temperature-controlled trucks."
-                aside={<span className="font-mono text-sm text-muted">{totalFleet} trucks</span>}
+                aside={
+                  <span className="font-mono text-sm text-muted">
+                    {totalFleet} {totalFleet === 1 ? 'truck' : 'trucks'}
+                  </span>
+                }
               >
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {TRUCKS.map((t) => {
@@ -133,8 +180,8 @@ export default function BecomePartner(props: Props) {
                           <Step label={`Fewer ${t.tons}t`} onClick={() => setFleet((f) => ({ ...f, [t.tons]: Math.max(0, n - 1) }))}>
                             <Minus className="size-3" />
                           </Step>
-                          <span className="w-4 text-center font-mono text-sm">{n}</span>
-                          <Step label={`More ${t.tons}t`} onClick={() => setFleet((f) => ({ ...f, [t.tons]: n + 1 }))}>
+                          <span className="min-w-4 text-center font-mono text-sm">{n}</span>
+                          <Step label={`More ${t.tons}t`} onClick={() => setFleet((f) => ({ ...f, [t.tons]: Math.min(500, n + 1) }))}>
                             <Plus className="size-3" />
                           </Step>
                         </span>
@@ -143,10 +190,12 @@ export default function BecomePartner(props: Props) {
                   })}
                 </div>
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                  <Check2 label="GPS tracking on every truck" defaultChecked />
-                  <Check2 label="Temperature data loggers" defaultChecked />
-                  <Check2 label="Goods-in-transit insurance" defaultChecked />
-                  <Check2 label="Pharma-grade (GDP) certified" />
+                  {PARTNER_FEATURES.map((f) => (
+                    <label key={f} className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-2">
+                      <input type="checkbox" name="features" value={f} className="size-4 accent-brand" />
+                      {f}
+                    </label>
+                  ))}
                 </div>
               </Section>
             ) : (
@@ -172,68 +221,33 @@ export default function BecomePartner(props: Props) {
               </div>
             </Section>
 
-            <Section title="Documents" description="We verify these before your listing goes live.">
-              <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
-                {(trucking ? TRUCK_DOCS : AGENT_DOCS).map((d) => (
-                  <li key={d.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                    <span className="flex min-w-0 items-center gap-3">
-                      <span
-                        className={`grid size-5 shrink-0 place-items-center rounded-full ${
-                          files[d.id] ? 'bg-ok text-white' : 'border border-line-strong'
-                        }`}
-                      >
-                        {files[d.id] && <Check className="size-3" strokeWidth={3} />}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block text-sm font-medium text-ink">{d.label}</span>
-                        {files[d.id] && <span className="block truncate text-xs text-muted">{files[d.id]}</span>}
-                      </span>
-                    </span>
-                    <label
-                      className="relative flex h-8 shrink-0 cursor-pointer focus-within:border-brand-text items-center gap-1.5 rounded-md border border-line px-3 text-sm text-ink-2 transition-colors duration-150 ease-out hover:border-brand hover:text-brand-text"
-                    >
-                      {files[d.id] ? (
-                        'Replace'
-                      ) : (
-                        <>
-                          <Upload className="size-3.5" /> Upload
-                        </>
-                      )}
-                      <input
-                        type="file"
-                        accept=".pdf,image/*"
-                        className="sr-only"
-                        aria-label={`Upload ${d.label}`}
-                        onChange={(e) => {
-                          const name = e.target.files?.[0]?.name
-                          if (name) setFiles((f) => ({ ...f, [d.id]: name }))
-                        }}
-                      />
-                    </label>
-                  </li>
-                ))}
-              </ul>
+            <Section title="Documents to have ready" description="Nothing to send now. We will ask for these when we call.">
+              <DocList docs={trucking ? TRUCK_DOCS : AGENT_DOCS} />
             </Section>
 
-            <div className="flex flex-col-reverse items-stretch gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-muted">By applying you agree to the partner terms and service standards.</p>
-              <button
-                onClick={onSubmit}
-                disabled={state === 'submitting'}
-                className="flex h-11 items-center justify-center gap-2 rounded-md bg-brand px-5 text-sm font-semibold whitespace-nowrap text-ink transition-colors duration-150 ease-out hover:bg-brand-hover disabled:opacity-60"
-              >
-                {state === 'submitting' ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" /> Submitting…
-                  </>
-                ) : (
-                  <>
-                    Submit application <ArrowRight className="size-4" />
-                  </>
-                )}
-              </button>
+            <div className="border-t border-line pt-6">
+              <SpamTrap />
+              <FormError message={error} />
+              <div className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs text-muted">We will call you before your company is listed.</p>
+                <button
+                  type="submit"
+                  disabled={state === 'submitting'}
+                  className="flex h-11 items-center justify-center gap-2 rounded-md bg-brand px-5 text-sm font-semibold whitespace-nowrap text-ink transition-colors duration-150 ease-out hover:bg-brand-hover disabled:opacity-60"
+                >
+                  {state === 'submitting' ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" /> Submitting…
+                    </>
+                  ) : (
+                    <>
+                      Submit application <ArrowRight className="size-4" />
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
-          </div>
+          </form>
         )}
       </main>
     </div>
@@ -256,22 +270,23 @@ const TYPES = [
 ]
 
 const TRUCK_DOCS = [
-  { id: 'rdb', label: 'RDB certificate of incorporation' },
-  { id: 'rura', label: 'RURA goods transport licence' },
-  { id: 'insurance', label: 'Fleet & goods-in-transit insurance' },
-  { id: 'logbooks', label: 'Truck logbooks (yellow cards)' },
+  { label: 'RDB certificate of incorporation' },
+  { label: 'RURA goods transport licence' },
+  { label: 'Fleet & goods-in-transit insurance' },
+  { label: 'Truck logbooks (yellow cards)' },
 ]
 
 const AGENT_DOCS = [
-  { id: 'rdb', label: 'RDB certificate of incorporation' },
-  { id: 'rra', label: 'RRA customs agent licence' },
-  { id: 'bond', label: 'Customs bond / guarantee' },
-  { id: 'eac', label: 'EAC customs agent practising certificate' },
+  { label: 'RDB certificate of incorporation' },
+  { label: 'RRA customs agent licence' },
+  { label: 'Customs bond / guarantee' },
+  { label: 'EAC customs agent practising certificate' },
 ]
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       aria-pressed={on}
       className={`rounded-md border px-3 py-2 text-sm transition-colors duration-150 ease-out ${
@@ -286,20 +301,12 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 function Step({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       aria-label={label}
       className="grid size-7 place-items-center rounded-md border border-line bg-surface text-ink-2 hover:border-line-strong"
     >
       {children}
     </button>
-  )
-}
-
-function Check2({ label, defaultChecked }: { label: string; defaultChecked?: boolean }) {
-  return (
-    <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-2">
-      <input type="checkbox" defaultChecked={defaultChecked} className="size-4 accent-brand" />
-      {label}
-    </label>
   )
 }

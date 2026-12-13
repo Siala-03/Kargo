@@ -1,17 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 
-import { type RatingInput, type RequestInput, createRequest, listRequests, rateRequest } from './api'
+import { type RatingInput, type RequestInput, createPartner, createRequest, listRequests, rateRequest } from './api'
 import QuickRequest from './screens/QuickRequest'
-import CreateProfile from './screens/CreateProfile'
 import RequestTrucks from './screens/RequestTrucks'
 import ClearingForwarding from './screens/ClearingForwarding'
 import MyRequests from './screens/MyRequests'
 import BecomePartner from './screens/BecomePartner'
 import Dispatch from './screens/Dispatch'
+import type { NavKey } from './shared/reefer/AppShell'
 import type { ServiceRequest } from './shared/reefer/data'
 
 const QUICK = 'quick-request'
-const PROFILE = 'create-profile'
 const TRUCKS = 'request-trucks'
 const CLEARING = 'clearing-forwarding'
 const REQUESTS = 'my-requests'
@@ -20,33 +19,25 @@ const PARTNER = 'become-partner'
 /** The size every frame draws at, unless one exports its own. */
 export const viewport = 'web'
 
-export const args = {
-  signedIn: false,
-}
-
-export const argTypes = {
-  signedIn: { control: 'boolean' },
-}
-
 export const folders = [
-  { id: 'public', name: 'Public', screens: ['quick-request', 'create-profile', 'become-partner'] },
-  { id: 'customer', name: 'Customer account', screens: ['request-trucks', 'clearing-forwarding', 'my-requests'] },
+  { id: 'public', name: 'Public', screens: ['quick-request', 'become-partner'] },
+  { id: 'customer', name: 'Customer', screens: ['request-trucks', 'clearing-forwarding', 'my-requests'] },
 ]
 
-type Props = Partial<typeof args> & { start?: string }
+type Props = { start?: string }
 
 export default function App(props: Props) {
   const isDispatch = window.location.pathname.replace(/\/$/, '') === '/dispatch'
   return isDispatch ? <Dispatch /> : <CustomerApp {...props} />
 }
 
-function CustomerApp(props: Props) {
-  const { signedIn, start } = { ...args, ...props }
-  const [step, setStep] = useState(() => start ?? (signedIn ? TRUCKS : QUICK))
+function CustomerApp({ start = QUICK }: Props) {
+  const [step, setStep] = useState(start)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState<ServiceRequest | null>(null)
+  const [partnerRef, setPartnerRef] = useState('')
   const [requests, setRequests] = useState<ServiceRequest[] | null>(null)
   const [loadError, setLoadError] = useState('')
 
@@ -68,20 +59,17 @@ function CustomerApp(props: Props) {
     setStep(next)
     if (next === REQUESTS) load()
   }
-  const go = (key: 'trucks' | 'clearing' | 'requests' | 'profile') =>
-    move({ trucks: TRUCKS, clearing: CLEARING, requests: REQUESTS, profile: PROFILE }[key])
+  const go = (key: NavKey) => move({ home: QUICK, trucks: TRUCKS, clearing: CLEARING, requests: REQUESTS }[key])
 
-  const save = async (input: RequestInput, next: string) => {
+  const submit = async (send: () => Promise<() => void>) => {
     const current = ++visit.current
     setBusy(true)
     setError('')
     try {
-      const request = await createRequest(input)
-      load()
+      const finish = await send()
       if (current !== visit.current) return
-      setSaved(request)
+      finish()
       setDone(true)
-      setStep(next)
     } catch (e) {
       if (current === visit.current) setError((e as Error).message)
     } finally {
@@ -89,17 +77,15 @@ function CustomerApp(props: Props) {
     }
   }
 
-  // Profiles and partner applications are not saved yet: these only show the flow.
-  const pretend = (next: string, flag = false) => {
-    const current = ++visit.current
-    setBusy(true)
-    window.setTimeout(() => {
-      if (current !== visit.current) return
-      setBusy(false)
-      setDone(flag)
-      setStep(next)
-    }, 700)
-  }
+  const save = (input: RequestInput, next: string) =>
+    submit(async () => {
+      const request = await createRequest(input)
+      load()
+      return () => {
+        setSaved(request)
+        setStep(next)
+      }
+    })
 
   const rate = async (ref: string, rating: RatingInput) => {
     const updated = await rateRequest(ref, rating)
@@ -143,23 +129,20 @@ function CustomerApp(props: Props) {
       />
     )
   }
-  if (step === PROFILE) {
-    return (
-      <CreateProfile
-        state={formState}
-        onSubmit={() => pretend(TRUCKS)}
-        onSignIn={() => move(TRUCKS)}
-        onQuickRequest={() => move(QUICK)}
-      />
-    )
-  }
   if (step === PARTNER) {
     return (
       <BecomePartner
         state={busy ? 'submitting' : done ? 'submitted' : 'default'}
-        onSubmit={() => pretend(PARTNER, true)}
+        error={error}
+        reference={partnerRef}
+        onSubmit={(input) =>
+          submit(async () => {
+            const { ref } = await createPartner(input)
+            return () => setPartnerRef(ref)
+          })
+        }
         onHome={() => move(QUICK)}
-        onSignIn={() => move(TRUCKS)}
+        onRequests={() => move(REQUESTS)}
       />
     )
   }
@@ -169,8 +152,8 @@ function CustomerApp(props: Props) {
       error={error}
       reference={saved?.ref}
       onSubmit={(input) => save(input, QUICK)}
-      onCreateProfile={() => move(PROFILE)}
-      onSignIn={() => move(TRUCKS)}
+      onFullForm={() => move(TRUCKS)}
+      onRequests={() => move(REQUESTS)}
       onPartner={() => move(PARTNER)}
       onHome={() => move(QUICK)}
     />

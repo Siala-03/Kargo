@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { Minus, Plus, X, Upload, Thermometer, MapPin, Building2, Sparkles, Loader2, ArrowRight } from 'lucide-react'
+import { Minus, Plus, X, Thermometer, MapPin, Sparkles, Loader2, ArrowRight } from 'lucide-react'
 
 import { AppShell, NavKey } from '../shared/reefer/AppShell'
 import { type TrucksInput, dayFromNow } from '../api'
@@ -40,7 +40,6 @@ export default function RequestTrucks(props: Props) {
   const [tons, setTons] = useState(cargoTons)
   const [counts, setCounts] = useState<Record<number, number>>(() => suggest(cargoTons))
   const [withClearing, setWithClearing] = useState(true)
-  const [licence, setLicence] = useState<string | null>(null)
 
   const crossBorder = !local && (stops.some((s) => s.country !== 'Rwanda') || originCountry !== 'Rwanda')
   const regionalAllRwanda = !local && !crossBorder
@@ -52,6 +51,7 @@ export default function RequestTrucks(props: Props) {
   const submitting = state === 'submitting'
 
   const [form, setForm] = useState({
+    company: '',
     pickupAddress: '',
     cargoValueUsd: '',
     notes: '',
@@ -94,22 +94,6 @@ export default function RequestTrucks(props: Props) {
               Tell us what you are moving and where. Dispatch confirms the trucks and price within 2 hours.
             </p>
           </header>
-
-          <Section
-            title="Company"
-            description="Pulled from your profile."
-            aside={
-              <button onClick={() => onNavigate?.('profile')} className="text-sm font-medium text-brand-text hover:text-brand-ink">
-                Edit profile
-              </button>
-            }
-          >
-            <div className="grid gap-x-8 gap-y-3 rounded-md bg-sunken px-4 py-3.5 text-sm sm:grid-cols-3">
-              <Info icon={Building2} label="Company" value="Inyange Fresh Ltd" />
-              <Info label="TIN" value="102 948 337" mono />
-              <Info label="Address" value="KG 9 Ave, Gasabo, Kigali" />
-            </div>
-          </Section>
 
           <Section title="Route" description="Add up to three drop-off points on the same trip.">
             <div className="mb-6 grid gap-2 sm:grid-cols-2">
@@ -388,47 +372,31 @@ export default function RequestTrucks(props: Props) {
               <Field label="Contact phone">
                 <input type="tel" className={`${inputClass} font-mono`} placeholder="07XX XXX XXX" {...bind('contactPhone')} />
               </Field>
+              <Field label="Company" optional className="sm:col-span-2">
+                <input className={inputClass} maxLength={200} autoComplete="organization" {...bind('company')} />
+              </Field>
             </div>
           </Section>
 
           {crossBorder && (
-            <Section title="Cross-border documents" description="This trip leaves Rwanda.">
-              <div className="grid gap-4">
-                <Field group label="Export licence" optional hint="Not required to book. Having it ready speeds up the border.">
-                  {licence ? (
-                    <div className="flex h-10 items-center justify-between rounded-md border border-line bg-surface px-3 text-sm">
-                      <span className="truncate">{licence}</span>
-                      <button onClick={() => setLicence(null)} className="text-muted hover:text-ink" aria-label="Remove file">
-                        <X className="size-4" />
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={(e) => {
-                        e.preventDefault()
-                        setLicence('RDB-export-licence-2025.pdf')
-                      }}
-                      className="flex h-10 items-center justify-center gap-2 rounded-md border border-dashed border-line-strong bg-surface text-sm text-ink-2 transition-colors duration-150 ease-out hover:border-brand hover:text-brand-text"
-                    >
-                      <Upload className="size-4" /> Upload PDF or photo
-                    </button>
-                  )}
-                </Field>
-                <label className="flex cursor-pointer items-start gap-3 rounded-md bg-sunken p-3.5">
-                  <input
-                    type="checkbox"
-                    checked={withClearing}
-                    onChange={(e) => setWithClearing(e.target.checked)}
-                    className="mt-0.5 size-4 accent-brand"
-                  />
-                  <span className="text-sm">
-                    <span className="font-medium text-ink">Handle clearing & forwarding for me</span>
-                    <span className="mt-0.5 block text-muted">
-                      Our agents prepare customs entries and meet the truck at the border.
-                    </span>
+            <Section
+              title="Crossing the border"
+              description="You don't need an export licence to book, but having it ready speeds up the border."
+            >
+              <label className="flex cursor-pointer items-start gap-3 rounded-md bg-sunken p-3.5">
+                <input
+                  type="checkbox"
+                  checked={withClearing}
+                  onChange={(e) => setWithClearing(e.target.checked)}
+                  className="mt-0.5 size-4 accent-brand"
+                />
+                <span className="text-sm">
+                  <span className="font-medium text-ink">Handle clearing & forwarding for me</span>
+                  <span className="mt-0.5 block text-muted">
+                    Our agents prepare customs entries and meet the truck at the border.
                   </span>
-                </label>
-              </div>
+                </span>
+              </label>
             </Section>
           )}
         </div>
@@ -547,18 +515,6 @@ function transit(origin: string, stops: Stop[]) {
   const order = ['Rwanda', 'DRC', 'Uganda', 'Tanzania', 'Kenya']
   const furthest = stops.reduce((a, s) => (order.indexOf(s.country) > order.indexOf(a) ? s.country : a), origin)
   return `Estimated transit: ${days[furthest].toLowerCase()}`
-}
-
-function Info({ label, value, mono, icon: Icon }: { label: string; value: string; mono?: boolean; icon?: typeof MapPin }) {
-  return (
-    <div className="min-w-0">
-      <div className="text-xs text-muted">{label}</div>
-      <div className={`mt-0.5 flex items-center gap-1.5 truncate font-medium text-ink ${mono ? 'font-mono' : ''}`}>
-        {Icon && <Icon className="size-3.5 text-muted" />}
-        {value}
-      </div>
-    </div>
-  )
 }
 
 function RouteDot({ label, filled }: { label: string; filled?: boolean }) {

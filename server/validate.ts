@@ -1,4 +1,6 @@
-import { BORDERS, COMMODITIES, COUNTRIES, REGIONAL_PLACES, STATUSES, TRUCKS } from '../src/shared/reefer/data.ts'
+import {
+  BORDERS, COMMODITIES, COUNTRIES, PARTNER_FEATURES, REGIONAL_PLACES, TRUCKS,
+} from '../src/shared/reefer/data.ts'
 
 /** A problem with what the customer sent. Its message is shown to them. */
 export class InvalidInput extends Error {}
@@ -45,9 +47,40 @@ export function parseLogin(body: unknown) {
   return { email, password: input.password }
 }
 
-export function parseStatusChange(body: unknown) {
+export function parseStatusChange(body: unknown, statuses: string[]) {
   const input = object(body, 'status')
-  return { from: oneOf(input.from, STATUSES, 'status'), to: oneOf(input.to, STATUSES, 'status') }
+  return { from: oneOf(input.from, statuses, 'status'), to: oneOf(input.to, statuses, 'status') }
+}
+
+export function parsePartner(body: unknown) {
+  const input = object(body, 'application')
+  const type = oneOf(input.type, ['trucking', 'clearing'], 'type of company')
+  const company = text(input.company, 'company name', 200)
+  const tin = text(input.tin, 'TIN', 30).replace(/\D/g, '')
+  if (tin.length !== 9) throw new InvalidInput('The TIN must be 9 digits.')
+  const address = text(input.address, 'office address', 300)
+  const areas = someOf(input.areas, COUNTRIES.map((c) => c.name), 'Choose at least one country.')
+  const shared = { tin, address, areas }
+  if (type === 'clearing') {
+    const details = {
+      ...shared,
+      licenceNo: text(input.licenceNo, 'customs agent licence number', 60),
+      borders: someOf(input.borders, BORDERS, 'Choose at least one border post or port.'),
+    }
+    return { type, company, ...contact(input), details }
+  }
+  const chosen = object(input.fleet, 'fleet')
+  const fleet = TRUCKS.map((t) => ({ tons: t.tons, count: whole(chosen[t.tons] ?? 0, 'number of trucks', 0, 500) })).filter(
+    (t) => t.count > 0
+  )
+  if (!fleet.length) throw new InvalidInput('Add at least one truck to your fleet.')
+  const details = {
+    ...shared,
+    years: whole(input.years, 'years operating reefers', 0, 100),
+    fleet,
+    features: Array.isArray(input.features) ? PARTNER_FEATURES.filter((f) => (input.features as unknown[]).includes(f)) : [],
+  }
+  return { type, company, ...contact(input), details }
 }
 
 function quick(input: Input): NewRequest {
@@ -72,6 +105,12 @@ function quick(input: Input): NewRequest {
       company: optional(input.company, 'company', 200),
     },
   }
+}
+
+function someOf(value: unknown, options: string[], message: string): string[] {
+  const chosen = Array.isArray(value) ? options.filter((o) => value.includes(o)) : []
+  if (!chosen.length || chosen.length !== new Set(value as unknown[]).size) throw new InvalidInput(message)
+  return chosen
 }
 
 function trucks(input: Input): NewRequest {
@@ -106,6 +145,7 @@ function trucks(input: Input): NewRequest {
     ...contact(input),
     details: {
       routeType, origin, stops, commodity: commodity.id, tons, trucks: fleet, pickupDate, pickupWindow,
+      company: optional(input.company, 'company', 200),
       cargoValueUsd: optional(input.cargoValueUsd, 'cargo value', 40),
       notes: optional(input.notes, 'notes', 2000),
       withClearing: input.withClearing === true,
@@ -128,6 +168,7 @@ function clearing(input: Input): NewRequest {
     details: {
       service, border, commodity: commodity.id, arrivalDate,
       counterparty: text(input.counterparty, service === 'import' ? 'supplier' : 'buyer', 200),
+      company: optional(input.company, 'company', 200),
       hsCode: optional(input.hsCode, 'HS code', 20),
       declaredValue: text(input.declaredValue, 'declared value', 40),
       currency: oneOf(input.currency, ['USD', 'RWF', 'KES', 'UGX', 'TZS'], 'currency'),

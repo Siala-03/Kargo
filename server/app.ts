@@ -8,7 +8,7 @@ import { PHONE } from '../src/shared/reefer/data.ts'
 import { clearExpiredLimits, createLimit } from './limits.ts'
 import { COLUMNS, readJson, toServiceRequest } from './requests.ts'
 import { staffRoutes } from './staff.ts'
-import { InvalidInput, parseRating, parseRequest } from './validate.ts'
+import { InvalidInput, parsePartner, parseRating, parseRequest } from './validate.ts'
 
 export type Query = (text: string, params?: unknown[]) => Promise<Record<string, unknown>[]>
 
@@ -32,6 +32,22 @@ export function createApp(query: Query, { sendAlerts, clientIp = () => 'local' }
   const perPhone = createLimit(query, 'request-phone', 5, 60 * MINUTE)
   const overall = createLimit(query, 'request-all', 300, 60 * MINUTE)
 
+  /** Why a form can't be accepted right now, or null when it can. */
+  async function refuseSpam(c: Context, body: unknown, contactPhone: string) {
+    // People can't see this field; programs that fill in everything give themselves away.
+    if ((body as { trap?: unknown }).trap) {
+      return c.json({ error: `We could not send this request. Please call ${PHONE}.` }, 400)
+    }
+    const ip = clientIp(c)
+    const allowed =
+      (await perAddress.allow(ip)) &&
+      (await perAddressDaily.allow(ip)) &&
+      (await perPhone.allow(contactPhone.replace(/\D/g, '').slice(-9))) &&
+      (await overall.allow('all'))
+    if (allowed) return null
+    return c.json({ error: `Too many requests for now. Please try again later or call ${PHONE}.` }, 429)
+  }
+
   app.use(bodyLimit({ maxSize: 32 * 1024, onError: (c) => c.json({ error: 'That request is too large.' }, 413) }))
 
   app.onError((error, c) => {
@@ -53,20 +69,8 @@ export function createApp(query: Query, { sendAlerts, clientIp = () => 'local' }
   app.post('/requests', async (c) => {
     const body = await readJson(c)
     const r = parseRequest(body)
-    // People can't see this field; programs that fill in everything give themselves away.
-    if ((body as { trap?: unknown }).trap) {
-      return c.json({ error: `We could not send this request. Please call ${PHONE}.` }, 400)
-    }
-    const ip = clientIp(c)
-    const phone = r.contactPhone.replace(/\D/g, '').slice(-9)
-    const allowed =
-      (await perAddress.allow(ip)) &&
-      (await perAddressDaily.allow(ip)) &&
-      (await perPhone.allow(phone)) &&
-      (await overall.allow('all'))
-    if (!allowed) {
-      return c.json({ error: `Too many requests for now. Please try again later or call ${PHONE}.` }, 429)
-    }
+    const refusal = await refuseSpam(c, body, r.contactPhone)
+    if (refusal) return refusal
     const owner = ownerOf(c) ?? startVisit(c)
     const [prefix, sequence] = r.type === 'clearing' ? ['CF-', 'clearing_ref_seq'] : ['KG-', 'truck_ref_seq']
     const rows = await query(
@@ -79,6 +83,20 @@ export function createApp(query: Query, { sendAlerts, clientIp = () => 'local' }
     // Not awaited: the request is saved, so the customer needn't wait for the email.
     sendAlerts?.()
     return c.json(toServiceRequest(rows[0]), 201)
+  })
+
+  app.post('/partners', async (c) => {
+    const body = await readJson(c)
+    const p = parsePartner(body)
+    const refusal = await refuseSpam(c, body, p.contactPhone)
+    if (refusal) return refusal
+    const [row] = await query(
+      `INSERT INTO partner_applications (type, company, contact_name, contact_phone, details)
+       VALUES ($1, $2, $3, $4, $5::jsonb) RETURNING ref`,
+      [p.type, p.company, p.contactName, p.contactPhone, JSON.stringify(p.details)]
+    )
+    sendAlerts?.()
+    return c.json({ ref: row.ref }, 201)
   })
 
   app.put('/requests/:ref/rating', async (c) => {

@@ -1,9 +1,9 @@
 import React, { useState } from 'react'
-import { Upload, Check, Loader2, ArrowRight, X } from 'lucide-react'
+import { Loader2, ArrowRight } from 'lucide-react'
 
 import { AppShell, NavKey } from '../shared/reefer/AppShell'
 import { type ClearingInput, dayFromNow } from '../api'
-import { Field, FormError, Section, SpamTrap, inputClass } from '../shared/reefer/Field'
+import { DocList, Field, FormError, Section, SpamTrap, inputClass } from '../shared/reefer/Field'
 import { BORDERS, COMMODITIES } from '../shared/reefer/data'
 
 type Props = Partial<typeof args> & {
@@ -16,7 +16,6 @@ type Props = Partial<typeof args> & {
 export default function ClearingForwarding(props: Props) {
   const { state, service: initialService, onNavigate, onSubmit, error, requestCount } = { ...args, ...props }
   const [service, setService] = useState(initialService)
-  const [uploaded, setUploaded] = useState<Record<string, string>>({})
   const [addTruck, setAddTruck] = useState(false)
   const submitting = state === 'submitting'
 
@@ -28,6 +27,7 @@ export default function ClearingForwarding(props: Props) {
     hsCode: '',
     declaredValue: '',
     currency: 'USD',
+    company: '',
     contactName: '',
     contactPhone: '',
   })
@@ -38,10 +38,6 @@ export default function ClearingForwarding(props: Props) {
       setForm((f) => ({ ...f, [key]: value }))
     },
   })
-
-  const docs = DOCS.filter((d) => d.for.includes(service))
-  const required = docs.filter((d) => !d.optional)
-  const requiredDone = required.filter((d) => uploaded[d.id]).length
 
   return (
     <AppShell active="clearing" onNavigate={onNavigate} requestCount={requestCount}>
@@ -124,48 +120,8 @@ export default function ClearingForwarding(props: Props) {
             </div>
           </Section>
 
-          <Section title="Documents" description="Upload what you have now. You can add the rest later.">
-            <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
-              {docs.map((d) => {
-                const file = uploaded[d.id]
-                return (
-                  <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span
-                        className={`grid size-5 shrink-0 place-items-center rounded-full ${
-                          file ? 'bg-ok text-white' : 'border border-line-strong'
-                        }`}
-                      >
-                        {file && <Check className="size-3" strokeWidth={3} />}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-ink">
-                          {d.label}
-                          {d.optional && <span className="ml-2 text-xs font-normal text-muted">Optional</span>}
-                        </p>
-                        <p className="truncate text-xs text-muted">{file ?? d.hint}</p>
-                      </div>
-                    </div>
-                    {file ? (
-                      <button
-                        onClick={() => setUploaded(({ [d.id]: _, ...rest }) => rest)}
-                        className="text-muted hover:text-ink"
-                        aria-label={`Remove ${d.label}`}
-                      >
-                        <X className="size-4" />
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => setUploaded((u) => ({ ...u, [d.id]: `${d.id}-scan.pdf` }))}
-                        className="flex h-8 items-center gap-1.5 rounded-md border border-line px-3 text-sm text-ink-2 transition-colors duration-150 ease-out hover:border-brand hover:text-brand-text"
-                      >
-                        <Upload className="size-3.5" /> Upload
-                      </button>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
+          <Section title="Documents to have ready" description="Nothing to send now. Our agent will ask for these when they call.">
+            <DocList docs={DOCS.filter((d) => d.for.includes(service))} />
           </Section>
 
           <Section title="Contact" description="Who our agent should call about this shipment.">
@@ -175,6 +131,9 @@ export default function ClearingForwarding(props: Props) {
               </Field>
               <Field label="Phone">
                 <input type="tel" className={`${inputClass} font-mono`} placeholder="07XX XXX XXX" {...bind('contactPhone')} />
+              </Field>
+              <Field label="Company" optional className="sm:col-span-2">
+                <input className={inputClass} maxLength={200} autoComplete="organization" {...bind('company')} />
               </Field>
             </div>
           </Section>
@@ -203,23 +162,9 @@ export default function ClearingForwarding(props: Props) {
               <p className="mt-1 text-sm text-muted">Typical release: {service === 'transit' ? '4–8 hours' : '24–48 hours'}</p>
             </div>
             <div className="p-5">
-              <div className="flex items-baseline justify-between text-sm">
-                <span className="text-muted">Required documents</span>
-                <span className="font-mono font-medium">
-                  {requiredDone}/{required.length}
-                </span>
-              </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sunken">
-                <div
-                  className="h-full rounded-full bg-brand transition-[width] duration-300 ease-out"
-                  style={{ width: `${(requiredDone / Math.max(required.length, 1)) * 100}%` }}
-                />
-              </div>
-              <p className="mt-3 text-xs text-muted">
+              <p className="mb-4 text-xs text-muted">
                 Missing documents won't block your request. An agent will tell you exactly what's needed.
               </p>
-            </div>
-            <div className="border-t border-line p-5">
               <SpamTrap />
               <FormError message={error} />
               <button
@@ -262,10 +207,10 @@ const SERVICES = [
 ]
 
 const DOCS = [
-  { id: 'invoice', label: 'Commercial invoice', hint: 'PDF or photo', for: ['export', 'import', 'transit'] },
-  { id: 'packing', label: 'Packing list', hint: 'Quantities and weights per item', for: ['export', 'import', 'transit'] },
-  { id: 'licence', label: 'Export licence', hint: 'Issued by RDB or MINICOM', optional: true, for: ['export'] },
-  { id: 'origin', label: 'Certificate of origin', hint: 'EAC or COMESA certificate', optional: true, for: ['export', 'import'] },
-  { id: 'health', label: 'Phytosanitary or health certificate', hint: 'Required for food and plants', for: ['export', 'import'] },
-  { id: 'bl', label: 'Bill of lading or airway bill', hint: 'From the carrier', for: ['import', 'transit'] },
+  { label: 'Commercial invoice', hint: 'Shows the goods and their value', for: ['export', 'import', 'transit'] },
+  { label: 'Packing list', hint: 'Quantities and weights per item', for: ['export', 'import', 'transit'] },
+  { label: 'Export licence', hint: 'Issued by RDB or MINICOM', optional: true, for: ['export'] },
+  { label: 'Certificate of origin', hint: 'EAC or COMESA certificate', optional: true, for: ['export', 'import'] },
+  { label: 'Phytosanitary or health certificate', hint: 'Required for food and plants', for: ['export', 'import'] },
+  { label: 'Bill of lading or airway bill', hint: 'From the carrier', for: ['import', 'transit'] },
 ]

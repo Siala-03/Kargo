@@ -5,11 +5,11 @@ import { Logo } from './Logo'
 type Props = {
   onHome?: () => void
   onPartner?: () => void
-  onSignIn?: () => void
+  onRequests?: () => void
   current?: 'request' | 'partner'
 }
 
-export function PublicHeader({ onHome, onPartner, onSignIn, current = 'request' }: Props) {
+export function PublicHeader({ onHome, onPartner, onRequests, current = 'request' }: Props) {
   return (
     <header className="border-b border-line bg-surface">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-8">
@@ -24,10 +24,10 @@ export function PublicHeader({ onHome, onPartner, onSignIn, current = 'request' 
             {current === 'partner' ? 'Request a truck' : 'List your company'}
           </button>
           <button
-            onClick={onSignIn}
+            onClick={onRequests}
             className="h-9 rounded-md border border-line px-3.5 text-sm font-medium whitespace-nowrap text-ink transition-colors duration-150 ease-out hover:border-line-strong"
           >
-            Sign in
+            My requests
           </button>
         </nav>
       </div>

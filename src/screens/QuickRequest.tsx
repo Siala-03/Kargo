@@ -10,14 +10,14 @@ type Props = Partial<typeof args> & {
   error?: string
   reference?: string
   onSubmit?: (input: QuickInput) => void
-  onCreateProfile?: () => void
-  onSignIn?: () => void
+  onFullForm?: () => void
+  onRequests?: () => void
   onPartner?: () => void
   onHome?: () => void
 }
 
 export default function QuickRequest(props: Props) {
-  const { state, routeType: initialRoute, error, reference, onSubmit, onCreateProfile, onSignIn, onPartner, onHome } = { ...args, ...props }
+  const { state, routeType: initialRoute, error, reference, onSubmit, onFullForm, onRequests, onPartner, onHome } = { ...args, ...props }
   const [routeType, setRouteType] = useState(initialRoute)
   const [size, setSize] = useState<number | 'unsure'>(10)
   const [count, setCount] = useState(1)
@@ -46,7 +46,7 @@ export default function QuickRequest(props: Props) {
 
   return (
     <div className="flex h-screen flex-col bg-page text-ink">
-      <PublicHeader onHome={onHome} onSignIn={onSignIn} onPartner={onPartner} />
+      <PublicHeader onHome={onHome} onRequests={onRequests} onPartner={onPartner} />
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-8 sm:px-8 sm:py-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
           <div className="lg:pt-4">
@@ -83,15 +83,15 @@ export default function QuickRequest(props: Props) {
                 <span className="font-mono">{fullPhone}</span> within 30 minutes with trucks and a price.
               </p>
               <div className="mt-6 rounded-lg bg-sunken p-4">
-                <p className="text-sm font-medium text-ink">Save your details for next time?</p>
+                <p className="text-sm font-medium text-ink">Follow this request</p>
                 <p className="mt-1 text-sm text-muted">
-                  A free profile lets you track this truck, see the temperature log and rate the trip.
+                  See its status and rate the trip afterwards. Use this same phone or computer, as no account is needed.
                 </p>
                 <button
-                  onClick={onCreateProfile}
+                  onClick={onRequests}
                   className="mt-4 flex h-10 items-center gap-2 rounded-md bg-brand px-4 text-sm font-semibold text-ink transition-colors duration-150 ease-out hover:bg-brand-hover"
                 >
-                  Create a profile <ArrowRight className="size-4" />
+                  My requests <ArrowRight className="size-4" />
                 </button>
               </div>
             </div>
@@ -231,9 +231,9 @@ export default function QuickRequest(props: Props) {
                 )}
               </button>
               <p className="mt-4 text-center text-sm text-muted">
-                Book often?{' '}
-                <button type="button" onClick={onCreateProfile} className="font-medium text-brand-text hover:text-brand-ink">
-                  Create a free profile
+                Several trucks or drop-offs?{' '}
+                <button type="button" onClick={onFullForm} className="font-medium text-brand-text hover:text-brand-ink">
+                  Use the full form
                 </button>
               </p>
             </form>

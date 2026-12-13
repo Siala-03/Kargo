@@ -5,7 +5,8 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
 import type { Query } from './app.ts'
 import { createLimit } from './limits.ts'
-import { STAFF_COLUMNS, readJson, toStaffRequest } from './requests.ts'
+import { PARTNER_STATUSES, STATUSES } from '../src/shared/reefer/data.ts'
+import { PARTNER_COLUMNS, STAFF_COLUMNS, readJson, toStaffPartner, toStaffRequest } from './requests.ts'
 import { InvalidInput, parseLogin, parseStatusChange } from './validate.ts'
 
 const COOKIE = 'frostline_staff'
@@ -85,8 +86,24 @@ export function staffRoutes(query: Query, clientIp: (c: Context) => string, send
     return c.json(rows.map(toStaffRequest))
   })
 
+  app.get('/partners', requireStaff, async (c) => {
+    const rows = await query(`SELECT ${PARTNER_COLUMNS} FROM partner_applications ORDER BY created_at DESC, id DESC LIMIT 500`)
+    return c.json(rows.map(toStaffPartner))
+  })
+
+  app.put('/partners/:ref/status', requireStaff, async (c) => {
+    const { from, to } = parseStatusChange(await readJson(c), PARTNER_STATUSES)
+    const rows = await query(
+      `UPDATE partner_applications SET status = $1, updated_by = $2, updated_at = now()
+       WHERE ref = $3 AND status = $4 RETURNING ${PARTNER_COLUMNS}`,
+      [to, c.get('staffName'), c.req.param('ref'), from]
+    )
+    if (!rows.length) return c.json({ error: 'Someone else just changed this application. The list has been refreshed.' }, 409)
+    return c.json(toStaffPartner(rows[0]))
+  })
+
   app.put('/requests/:ref/status', requireStaff, async (c) => {
-    const { from, to } = parseStatusChange(await readJson(c))
+    const { from, to } = parseStatusChange(await readJson(c), STATUSES)
     // Only from the status this person was looking at, so two dispatchers can't undo each other unseen.
     const rows = await query(
       `UPDATE requests SET status = $1, updated_by = $2, updated_at = now()

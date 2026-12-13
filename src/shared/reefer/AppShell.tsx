@@ -4,30 +4,22 @@ import { Truck, FileCheck2, ListChecks } from 'lucide-react'
 import { ADDRESS, PHONE } from './data'
 import { Logo } from './Logo'
 
-export type NavKey = 'trucks' | 'clearing' | 'requests' | 'profile'
+export type NavKey = 'home' | 'trucks' | 'clearing' | 'requests'
 
 type Props = {
   active: NavKey
   onNavigate?: (key: NavKey) => void
   children: React.ReactNode
-  company?: string
   requestCount?: number
 }
 
-export function AppShell({ active, onNavigate, children, company = 'Inyange Fresh Ltd', requestCount }: Props) {
+export function AppShell({ active, onNavigate, children, requestCount }: Props) {
   return (
     <div className="flex h-screen flex-col bg-page text-ink lg:flex-row">
       <aside className="flex shrink-0 flex-col bg-nav text-white lg:w-64">
-        <div className="flex items-center justify-between gap-3 px-4 py-3 lg:px-5 lg:py-5">
+        <button onClick={() => onNavigate?.('home')} className="self-start px-4 py-3 lg:px-5 lg:py-5">
           <Logo light />
-          <button
-            onClick={() => onNavigate?.('profile')}
-            className="grid size-8 place-items-center rounded-full bg-nav-2 text-xs font-semibold lg:hidden"
-            aria-label="Profile"
-          >
-            {initials(company)}
-          </button>
-        </div>
+        </button>
 
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-3 lg:pb-0">
           {NAV.map((item) => {
@@ -51,25 +43,11 @@ export function AppShell({ active, onNavigate, children, company = 'Inyange Fres
         </nav>
 
         <div className="mt-auto hidden border-t border-white/10 p-4 lg:block">
-          <div className="mb-4 rounded-md bg-nav-2 p-3 text-xs leading-relaxed text-white/70">
+          <div className="rounded-md bg-nav-2 p-3 text-xs leading-relaxed text-white/70">
             Dispatch desk, 24/7
             <div className="mt-0.5 font-mono text-[13px] text-white">{PHONE}</div>
             <div className="mt-1.5">{ADDRESS}</div>
           </div>
-          <button
-            onClick={() => onNavigate?.('profile')}
-            className={`flex w-full items-center gap-3 rounded-md p-1.5 text-left transition-colors duration-150 ease-out hover:bg-white/5 ${
-              active === 'profile' ? 'bg-white/5' : ''
-            }`}
-          >
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand text-ink text-xs font-semibold">
-              {initials(company)}
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-medium">{company}</span>
-              <span className="block text-xs text-white/55">Company profile</span>
-            </span>
-          </button>
         </div>
       </aside>
 
@@ -83,12 +61,3 @@ const NAV: { key: NavKey; label: string; icon: typeof Truck }[] = [
   { key: 'clearing', label: 'Clearing & forwarding', icon: FileCheck2 },
   { key: 'requests', label: 'My requests', icon: ListChecks },
 ]
-
-function initials(name: string) {
-  return name
-    .split(' ')
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase()
-}

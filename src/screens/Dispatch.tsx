@@ -1,10 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown, Inbox, Loader2, LogOut, Phone, RefreshCw, Search, Star } from 'lucide-react'
 
-import { ApiError, currentStaff, listStaffRequests, setRequestStatus, staffLogin, staffLogout } from '../api'
+import {
+  ApiError,
+  currentStaff,
+  listStaffPartners,
+  listStaffRequests,
+  setPartnerStatus,
+  setRequestStatus,
+  staffLogin,
+  staffLogout,
+} from '../api'
 import { Field, FormError, inputClass } from '../shared/reefer/Field'
 import { Logo } from '../shared/reefer/Logo'
-import { type RequestStatus, STATUSES, type StaffRequest } from '../shared/reefer/data'
+import { PARTNER_STATUSES, STATUSES, type StaffPartner, type StaffRequest } from '../shared/reefer/data'
 import { StatusPill } from '../shared/reefer/StatusPill'
 
 const REFRESH_MS = 30_000
@@ -97,12 +106,81 @@ function Login({ error: initialError, onSignedIn }: { error: string; onSignedIn:
   )
 }
 
-type Filter = RequestStatus | 'All'
+type SignedOut = (message?: string) => void
+type Detail = [label: string, value: React.ReactNode]
 
-function Board({ name, onSignedOut }: { name: string; onSignedOut: (message?: string) => void }) {
-  const [requests, setRequests] = useState<StaffRequest[] | null>(null)
+/** One of the two lists dispatch works through, and how to show it. */
+type Source<T extends StaffRequest | StaffPartner> = {
+  noun: string
+  intro: string
+  placeholder: string
+  statuses: T['status'][]
+  list: () => Promise<T[]>
+  setStatus: (ref: string, from: T['status'], to: T['status']) => Promise<T>
+  heading: (item: T) => string
+  title: (item: T) => string
+  detail: (item: T) => string
+  more: (item: T) => Detail[]
+  searchable: (item: T) => string[]
+}
+
+function Board({ name, onSignedOut }: { name: string; onSignedOut: SignedOut }) {
+  const [tab, setTab] = useState<'requests' | 'partners'>('requests')
   const [error, setError] = useState('')
-  const [filter, setFilter] = useState<Filter>('Pending')
+
+  const signOut = async () => {
+    try {
+      await staffLogout()
+      onSignedOut()
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-page text-ink">
+      <header className="bg-nav text-white">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-8">
+          <Logo light />
+          <div className="flex items-center gap-4 text-sm">
+            <span className="hidden text-white/70 sm:inline">{name}</span>
+            <button onClick={signOut} className="flex items-center gap-2 text-white/80 hover:text-white">
+              <LogOut className="size-4" /> Sign out
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-10">
+        <FormError message={error} />
+        <div className="mb-6 grid w-full grid-cols-2 gap-1 rounded-md bg-sunken p-1 sm:w-80">
+          {(['requests', 'partners'] as const).map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              aria-pressed={tab === t}
+              className={`h-9 rounded text-sm capitalize transition-colors duration-150 ease-out ${
+                tab === t ? 'bg-surface font-medium text-ink shadow-sm' : 'text-muted hover:text-ink'
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        {tab === 'requests' ? (
+          <WorkList key="requests" source={REQUESTS} onSignedOut={onSignedOut} />
+        ) : (
+          <WorkList key="partners" source={PARTNERS} onSignedOut={onSignedOut} />
+        )}
+      </main>
+    </div>
+  )
+}
+
+function WorkList<T extends StaffRequest | StaffPartner>({ source, onSignedOut }: { source: Source<T>; onSignedOut: SignedOut }) {
+  const [items, setItems] = useState<T[] | null>(null)
+  const [error, setError] = useState('')
+  const [filter, setFilter] = useState<T['status'] | 'All'>(source.statuses[0])
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   const [saving, setSaving] = useState<string | null>(null)
@@ -121,14 +199,14 @@ function Board({ name, onSignedOut }: { name: string; onSignedOut: (message?: st
   const load = useCallback(async () => {
     const started = changes.current
     try {
-      const list = await listStaffRequests()
+      const list = await source.list()
       if (started !== changes.current) return
-      setRequests(list)
+      setItems(list)
       setError('')
     } catch (e) {
       fail(e as Error)
     }
-  }, [fail])
+  }, [source, fail])
 
   useEffect(() => {
     load()
@@ -136,13 +214,13 @@ function Board({ name, onSignedOut }: { name: string; onSignedOut: (message?: st
     return () => window.clearInterval(timer)
   }, [load])
 
-  const change = async (request: StaffRequest, to: RequestStatus) => {
+  const change = async (item: T, to: T['status']) => {
     changes.current++
-    setSaving(request.ref)
+    setSaving(item.ref)
     setError('')
     try {
-      const updated = await setRequestStatus(request.ref, request.status, to)
-      setRequests((list) => list && list.map((r) => (r.ref === updated.ref ? updated : r)))
+      const updated = await source.setStatus(item.ref, item.status, to)
+      setItems((list) => list && list.map((i) => (i.ref === updated.ref ? updated : i)))
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) await load()
       fail(e as Error)
@@ -152,154 +230,138 @@ function Board({ name, onSignedOut }: { name: string; onSignedOut: (message?: st
     }
   }
 
-  const signOut = async () => {
-    try {
-      await staffLogout()
-      onSignedOut()
-    } catch (e) {
-      fail(e as Error)
-    }
-  }
-
   const words = search.trim().toLowerCase()
-  const found = (requests ?? []).filter((r) =>
-    [r.ref, r.route, r.title, r.contactName, r.contactPhone].some((v) => v.toLowerCase().includes(words))
+  const found = (items ?? []).filter((i) =>
+    [i.ref, i.contactName, i.contactPhone, ...source.searchable(i)].some((v) => v.toLowerCase().includes(words))
   )
-  const visible = found.filter((r) => filter === 'All' || r.status === filter)
+  const visible = found.filter((i) => filter === 'All' || i.status === filter)
 
   return (
-    <div className="min-h-screen bg-page text-ink">
-      <header className="bg-nav text-white">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-8">
-          <Logo light />
-          <div className="flex items-center gap-4 text-sm">
-            <span className="hidden text-white/70 sm:inline">{name}</span>
-            <button onClick={signOut} className="flex items-center gap-2 text-white/80 hover:text-white">
-              <LogOut className="size-4" /> Sign out
-            </button>
-          </div>
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight capitalize sm:text-[28px]">{source.noun}</h1>
+          <p className="mt-1.5 text-sm text-muted">{source.intro}</p>
         </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-10">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">Dispatch</h1>
-            <p className="mt-1.5 text-sm text-muted">New requests appear here automatically.</p>
-          </div>
-          <div className="flex w-full gap-2 sm:w-auto">
-            <label className="relative flex-1 sm:w-72">
-              <Search className="absolute top-3 left-3 size-4 text-muted" />
-              <input
-                type="search"
-                aria-label="Search requests"
-                placeholder="Reference, name, phone or route"
-                className={`${inputClass} pl-9`}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </label>
-            <button
-              onClick={load}
-              aria-label="Refresh"
-              className="grid size-10 shrink-0 place-items-center rounded-md border border-line bg-surface text-ink-2 hover:border-line-strong"
-            >
-              <RefreshCw className="size-4" />
-            </button>
-          </div>
+        <div className="flex w-full gap-2 sm:w-auto">
+          <label className="relative flex-1 sm:w-72">
+            <Search className="absolute top-3 left-3 size-4 text-muted" />
+            <input
+              type="search"
+              aria-label={`Search ${source.noun}`}
+              placeholder={source.placeholder}
+              className={`${inputClass} pl-9`}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
+          <button
+            onClick={load}
+            aria-label="Refresh"
+            className="grid size-10 shrink-0 place-items-center rounded-md border border-line bg-surface text-ink-2 hover:border-line-strong"
+          >
+            <RefreshCw className="size-4" />
+          </button>
         </div>
+      </div>
 
-        <div className="mt-6 mb-4 flex gap-1 overflow-x-auto border-b border-line">
-          {([...STATUSES, 'All'] as Filter[]).map((f) => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              aria-pressed={filter === f}
-              className={`border-b-2 px-3 py-2.5 text-sm whitespace-nowrap transition-colors duration-150 ease-out ${
-                filter === f ? 'border-brand font-medium text-ink' : 'border-transparent text-muted hover:text-ink'
-              }`}
-            >
-              {f}{' '}
-              <span className="ml-1 font-mono text-xs text-muted">
-                {f === 'All' ? found.length : found.filter((r) => r.status === f).length}
-              </span>
-            </button>
+      <div className="mt-6 mb-4 flex gap-1 overflow-x-auto border-b border-line">
+        {([...source.statuses, 'All'] as (T['status'] | 'All')[]).map((f) => (
+          <button
+            key={f}
+            onClick={() => setFilter(f)}
+            aria-pressed={filter === f}
+            className={`border-b-2 px-3 py-2.5 text-sm whitespace-nowrap transition-colors duration-150 ease-out ${
+              filter === f ? 'border-brand font-medium text-ink' : 'border-transparent text-muted hover:text-ink'
+            }`}
+          >
+            {f}{' '}
+            <span className="ml-1 font-mono text-xs text-muted">
+              {f === 'All' ? found.length : found.filter((i) => i.status === f).length}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <FormError message={error} />
+
+      {items === null ? (
+        !error && <p className="py-20 text-center text-sm text-muted">Loading {source.noun}…</p>
+      ) : visible.length === 0 ? (
+        <div className="flex flex-col items-center py-20 text-center">
+          <Inbox className="size-8 text-muted" />
+          <p className="mt-3 text-sm text-muted">{words ? `No ${source.noun} match your search.` : 'Nothing here right now.'}</p>
+        </div>
+      ) : (
+        <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+          {visible.map((i) => (
+            <Row
+              key={i.ref}
+              item={i}
+              source={source}
+              open={open === i.ref}
+              saving={saving === i.ref}
+              onToggle={() => setOpen((o) => (o === i.ref ? null : i.ref))}
+              onChange={(to) => change(i, to)}
+            />
           ))}
-        </div>
-
-        <FormError message={error} />
-
-        {requests === null ? (
-          !error && <p className="py-20 text-center text-sm text-muted">Loading requests…</p>
-        ) : visible.length === 0 ? (
-          <div className="flex flex-col items-center py-20 text-center">
-            <Inbox className="size-8 text-muted" />
-            <p className="mt-3 text-sm text-muted">{words ? 'No requests match your search.' : 'Nothing here right now.'}</p>
-          </div>
-        ) : (
-          <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
-            {visible.map((r) => (
-              <Row
-                key={r.ref}
-                request={r}
-                open={open === r.ref}
-                saving={saving === r.ref}
-                onToggle={() => setOpen((o) => (o === r.ref ? null : r.ref))}
-                onChange={(to) => change(r, to)}
-              />
-            ))}
-          </ul>
-        )}
-      </main>
-    </div>
+        </ul>
+      )}
+    </>
   )
 }
 
-function Row({
-  request: r,
+function Row<T extends StaffRequest | StaffPartner>({
+  item,
+  source,
   open,
   saving,
   onToggle,
   onChange,
 }: {
-  request: StaffRequest
+  item: T
+  source: Source<T>
   open: boolean
   saving: boolean
   onToggle: () => void
-  onChange: (to: RequestStatus) => void
+  onChange: (to: T['status']) => void
 }) {
+  const details: Detail[] = [
+    ...source.more(item),
+    ['Last updated', item.updatedBy && item.updatedAt ? `${when(item.updatedAt)} by ${item.updatedBy}` : ''],
+  ]
   return (
     <li>
       <div className="grid gap-3 p-4 sm:px-5 md:grid-cols-[minmax(0,1fr)_220px_150px_auto] md:items-center md:gap-5">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="font-medium">{r.route}</span>
-            <StatusPill status={r.status} />
+            <span className="min-w-0 font-medium break-words">{source.heading(item)}</span>
+            <StatusPill status={item.status} />
           </div>
-          <p className="mt-0.5 text-sm text-ink-2">{r.title}</p>
+          <p className="mt-0.5 text-sm text-ink-2">{source.title(item)}</p>
           <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted">
-            <span className="font-mono">{r.ref}</span>
-            <span>{r.detail}</span>
-            <span>Received {when(r.createdAt)}</span>
+            <span className="font-mono">{item.ref}</span>
+            <span>{source.detail(item)}</span>
+            <span>Received {when(item.createdAt)}</span>
           </p>
         </div>
         <div className="min-w-0 text-sm">
-          <p className="truncate font-medium">{r.contactName}</p>
+          <p className="truncate font-medium">{item.contactName}</p>
           <a
-            href={`tel:${r.contactPhone.replace(/[^\d+]/g, '')}`}
+            href={`tel:${item.contactPhone.replace(/[^\d+]/g, '')}`}
             className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-[13px] text-brand-text hover:text-brand-ink"
           >
-            <Phone className="size-3.5" /> {r.contactPhone}
+            <Phone className="size-3.5" /> {item.contactPhone}
           </a>
         </div>
         <select
-          aria-label={`Status of ${r.ref}`}
+          aria-label={`Status of ${item.ref}`}
           className={inputClass}
-          value={r.status}
+          value={item.status}
           disabled={saving}
-          onChange={(e) => onChange(e.target.value as RequestStatus)}
+          onChange={(e) => onChange(e.target.value as T['status'])}
         >
-          {STATUSES.map((s) => (
+          {source.statuses.map((s) => (
             <option key={s}>{s}</option>
           ))}
         </select>
@@ -313,42 +375,63 @@ function Row({
       </div>
       {open && (
         <dl className="grid gap-x-8 gap-y-3 border-t border-line bg-sunken/60 px-4 py-5 text-sm sm:grid-cols-2 sm:px-5">
-          {detailsOf(r).map(([label, value]) => (
-            <div key={label} className="min-w-0">
-              <dt className="text-xs text-muted">{label}</dt>
-              <dd className="mt-0.5 break-words whitespace-pre-wrap">{value}</dd>
-            </div>
-          ))}
-          {r.rating && (
-            <div className="sm:col-span-2">
-              <dt className="text-xs text-muted">Customer rating</dt>
-              <dd className="mt-0.5 flex flex-wrap items-center gap-x-2">
-                <span className="flex items-center gap-1 font-medium">
-                  <Star className="size-4 fill-star text-star" /> {r.rating} of 5
-                </span>
-                {r.ratingTags.join(', ')}
-                {r.ratingComment && <span className="w-full break-words">“{r.ratingComment}”</span>}
-              </dd>
-            </div>
-          )}
+          {details
+            .filter(([, value]) => value)
+            .map(([label, value]) => (
+              <div key={label} className="min-w-0">
+                <dt className="text-xs text-muted">{label}</dt>
+                <dd className="mt-0.5 break-words whitespace-pre-wrap">{value}</dd>
+              </div>
+            ))}
         </dl>
       )}
     </li>
   )
 }
 
+const REQUESTS: Source<StaffRequest> = {
+  noun: 'requests',
+  intro: 'New requests appear here automatically.',
+  placeholder: 'Reference, name, phone or route',
+  statuses: STATUSES,
+  list: listStaffRequests,
+  setStatus: setRequestStatus,
+  heading: (r) => r.route,
+  title: (r) => r.title,
+  detail: (r) => r.detail,
+  more: requestDetails,
+  searchable: (r) => [r.route, r.title, String(r.details.company ?? '')],
+}
+
+const PARTNERS: Source<StaffPartner> = {
+  noun: 'partners',
+  intro: 'Companies that applied to be listed.',
+  placeholder: 'Reference, company, name or phone',
+  statuses: PARTNER_STATUSES,
+  list: listStaffPartners,
+  setStatus: setPartnerStatus,
+  heading: (p) => p.company,
+  title: (p) => (p.type === 'trucking' ? 'Trucking & logistics' : 'Clearing & forwarding'),
+  detail: (p) => {
+    const trucks = fleetOf(p).reduce((sum, t) => sum + t.count, 0)
+    return p.type === 'trucking' ? `${trucks} ${trucks === 1 ? 'truck' : 'trucks'}` : `Licence ${p.details.licenceNo}`
+  },
+  more: partnerDetails,
+  searchable: (p) => [p.company, String(p.details.tin)],
+}
+
 type Place = { country: string; city: string; address: string | null }
 
-function detailsOf(r: StaffRequest): [string, string][] {
+function requestDetails(r: StaffRequest): Detail[] {
   const d = r.details
   const text = (key: string) => (d[key] == null ? '' : String(d[key]))
   const yesNo = (key: string) => (d[key] ? 'Yes' : 'No')
   const place = (p: Place) => `${p.city}, ${p.country}${p.address ? ` (${p.address})` : ''}`
   const stops = (d.stops as Place[] | undefined) ?? []
-  const all: [string, string][] = [
+  return [
     ['Company', text('company')],
     ['Pickup', d.origin ? place(d.origin as Place) : ''],
-    ...stops.map((s, i): [string, string] => [stops.length > 1 ? `Drop-off ${i + 1}` : 'Drop-off', place(s)]),
+    ...stops.map((s, i): Detail => [stops.length > 1 ? `Drop-off ${i + 1}` : 'Drop-off', place(s)]),
     ['Cargo weight', d.tons ? `${d.tons} tons` : ''],
     ['Cargo value (USD)', text('cargoValueUsd')],
     ['Temperature', r.temp ?? ''],
@@ -358,9 +441,38 @@ function detailsOf(r: StaffRequest): [string, string][] {
     ['HS code', text('hsCode')],
     ['Also needs a reefer truck', 'needsTruck' in d ? yesNo('needsTruck') : ''],
     ['Notes', text('notes')],
-    ['Last updated', r.updatedBy && r.updatedAt ? `${when(r.updatedAt)} by ${r.updatedBy}` : ''],
+    [
+      'Customer rating',
+      r.rating && (
+        <span className="flex flex-wrap items-center gap-x-2">
+          <span className="flex items-center gap-1 font-medium">
+            <Star className="size-4 fill-star text-star" /> {r.rating} of 5
+          </span>
+          {r.ratingTags.join(', ')}
+          {r.ratingComment && <span className="w-full break-words">“{r.ratingComment}”</span>}
+        </span>
+      ),
+    ],
   ]
-  return all.filter(([, value]) => value)
+}
+
+function partnerDetails(p: StaffPartner): Detail[] {
+  const d = p.details
+  const list = (key: string) => ((d[key] as string[] | undefined) ?? []).join(', ')
+  return [
+    ['TIN', String(d.tin)],
+    ['Office address', String(d.address)],
+    ['Years operating reefers', d.years == null ? '' : String(d.years)],
+    ['Customs agent licence no.', d.licenceNo ? String(d.licenceNo) : ''],
+    ['Fleet', fleetOf(p).map((t) => `${t.count} × ${t.tons}t`).join(', ')],
+    ['Equipment and cover', p.type === 'trucking' ? list('features') || 'None selected' : ''],
+    ['Border posts and ports', list('borders')],
+    ['Countries', list('areas')],
+  ]
+}
+
+function fleetOf(p: StaffPartner) {
+  return (p.details.fleet as { tons: number; count: number }[] | undefined) ?? []
 }
 
 function when(iso: string): string {

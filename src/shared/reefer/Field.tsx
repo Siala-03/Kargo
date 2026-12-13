@@ -6,30 +6,43 @@ export function Field({
   optional,
   children,
   className = '',
-  group,
 }: {
   label: string
   hint?: string
   optional?: boolean
   children: React.ReactNode
   className?: string
-  /** For content that isn't a single input: a label would pass its clicks to the first button inside. */
-  group?: boolean
 }) {
-  const Wrapper = group ? 'div' : 'label'
   return (
-    <Wrapper role={group ? 'group' : undefined} aria-label={group ? label : undefined} className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
+    <label className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
       <span className="flex items-baseline gap-2 text-[13px] font-medium text-ink-2">
         {label}
         {optional && <span className="text-xs font-normal text-muted">Optional</span>}
       </span>
       {children}
       {hint && <span className="text-xs text-muted">{hint}</span>}
-    </Wrapper>
+    </label>
   )
 }
 
-/** A field only spam programs fill in. `createRequest` sends it along. */
+/** Papers to have ready. Nothing is uploaded here. */
+export function DocList({ docs }: { docs: { label: string; hint?: string; optional?: boolean }[] }) {
+  return (
+    <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+      {docs.map((d) => (
+        <li key={d.label} className="px-4 py-3">
+          <p className="text-sm font-medium text-ink">
+            {d.label}
+            {d.optional && <span className="ml-2 text-xs font-normal text-muted">Optional</span>}
+          </p>
+          {d.hint && <p className="text-xs text-muted">{d.hint}</p>}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** A field only spam programs fill in. The forms in `api.ts` send it along. */
 export function SpamTrap() {
   return (
     <div aria-hidden="true" className="absolute -left-[9999px] size-px overflow-hidden">

@@ -1,9 +1,15 @@
 import React from 'react'
 
-import type { RequestStatus } from './data'
+import type { PartnerStatus, RequestStatus } from './data'
 
-export function StatusPill({ status }: { status: RequestStatus }) {
-  const styles: Record<RequestStatus, string> = {
+type Status = RequestStatus | PartnerStatus
+
+export function StatusPill({ status }: { status: Status }) {
+  const styles: Record<Status, string> = {
+    New: 'bg-warn-soft text-warn',
+    Contacted: 'bg-ice-soft text-ice-ink',
+    Approved: 'bg-ok-soft text-ok',
+    Declined: 'bg-sunken text-ink-2',
     Pending: 'bg-warn-soft text-warn',
     Confirmed: 'bg-ice-soft text-ice-ink',
     'In transit': 'bg-ink text-white',

@@ -11,7 +11,7 @@ Exported from [this design](https://www.magicpatterns.com/os/hxR6RCo9sdhw1M71DXv
 
 ## Dispatch
 
-Staff sign in at http://localhost:5173/dispatch to see every request and change its status.
+Staff sign in at http://localhost:5173/dispatch to work through requests and partner applications.
 `npm run staff:add` adds a staff member, or resets the password of an existing one.
 
 ## Email alerts

@@ -1,4 +1,4 @@
-import type { RequestStatus, ServiceRequest, StaffRequest } from './shared/reefer/data'
+import type { PartnerStatus, RequestStatus, ServiceRequest, StaffPartner, StaffRequest } from './shared/reefer/data'
 
 type Contact = { contactName: string; contactPhone: string }
 type Place = { country: string; city: string; address?: string }
@@ -25,6 +25,7 @@ export type TrucksInput = Contact & {
   trucks: Record<number, number>
   pickupDate: string
   pickupWindow: string
+  company: string
   cargoValueUsd: string
   notes: string
   withClearing: boolean
@@ -37,6 +38,7 @@ export type ClearingInput = Contact & {
   commodity: string
   arrivalDate: string
   counterparty: string
+  company: string
   hsCode: string
   declaredValue: string
   currency: string
@@ -46,12 +48,19 @@ export type ClearingInput = Contact & {
 export type RequestInput = QuickInput | TrucksInput | ClearingInput
 export type RatingInput = { stars: number; tags: string[]; comment: string }
 
+export type PartnerInput = Contact & { company: string; tin: string; address: string; areas: string[] } & (
+    | { type: 'trucking'; years: number; fleet: Record<number, number>; features: string[] }
+    | { type: 'clearing'; licenceNo: string; borders: string[] }
+  )
+
+/** What the hidden `SpamTrap` field on the page holds. */
+const trap = () => document.querySelector<HTMLInputElement>('input[name="trap"]')?.value
+
 export const listRequests = () => call<ServiceRequest[]>('/api/requests')
 export const createRequest = (input: RequestInput) =>
-  call<ServiceRequest>('/api/requests', 'POST', {
-    ...input,
-    trap: document.querySelector<HTMLInputElement>('input[name="trap"]')?.value,
-  })
+  call<ServiceRequest>('/api/requests', 'POST', { ...input, trap: trap() })
+export const createPartner = (input: PartnerInput) =>
+  call<{ ref: string }>('/api/partners', 'POST', { ...input, trap: trap() })
 export const rateRequest = (ref: string, input: RatingInput) =>
   call<ServiceRequest>(`/api/requests/${encodeURIComponent(ref)}/rating`, 'PUT', input)
 
@@ -62,6 +71,10 @@ export const staffLogout = () => call('/api/staff/logout', 'POST')
 export const listStaffRequests = () => call<StaffRequest[]>('/api/staff/requests')
 export const setRequestStatus = (ref: string, from: RequestStatus, to: RequestStatus) =>
   call<StaffRequest>(`/api/staff/requests/${encodeURIComponent(ref)}/status`, 'PUT', { from, to })
+
+export const listStaffPartners = () => call<StaffPartner[]>('/api/staff/partners')
+export const setPartnerStatus = (ref: string, from: PartnerStatus, to: PartnerStatus) =>
+  call<StaffPartner>(`/api/staff/partners/${encodeURIComponent(ref)}/status`, 'PUT', { from, to })
 
 /** Carries the HTTP status, or 0 when the server could not be reached. */
 export class ApiError extends Error {

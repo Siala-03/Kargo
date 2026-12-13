@@ -1,10 +1,28 @@
 import type { Context } from 'hono'
 
-import type { RequestStatus, ServiceRequest, StaffRequest } from '../src/shared/reefer/data.ts'
+import type { PartnerStatus, RequestStatus, ServiceRequest, StaffPartner, StaffRequest } from '../src/shared/reefer/data.ts'
 import { InvalidInput } from './validate.ts'
 
 export const COLUMNS = 'ref, type, title, route, detail, temp, status, rating, created_at'
 export const STAFF_COLUMNS = `${COLUMNS}, contact_name, contact_phone, details, rating_tags, rating_comment, updated_by, updated_at`
+
+export const PARTNER_COLUMNS =
+  'ref, type, status, company, contact_name, contact_phone, details, created_at, updated_by, updated_at'
+
+export function toStaffPartner(row: Record<string, unknown>): StaffPartner {
+  return {
+    ref: String(row.ref),
+    type: row.type as StaffPartner['type'],
+    status: row.status as PartnerStatus,
+    company: String(row.company),
+    contactName: String(row.contact_name),
+    contactPhone: String(row.contact_phone),
+    details: row.details as Record<string, unknown>,
+    createdAt: new Date(row.created_at as string | Date).toISOString(),
+    updatedBy: (row.updated_by as string) ?? undefined,
+    updatedAt: row.updated_at == null ? undefined : new Date(row.updated_at as string | Date).toISOString(),
+  }
+}
 
 /** Requiring JSON also stops other sites posting here with a plain form. */
 export async function readJson(c: Context): Promise<unknown> {

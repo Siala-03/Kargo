@@ -26,6 +26,22 @@ export const SCHEMA = [
   `ALTER TABLE requests ADD COLUMN IF NOT EXISTS updated_at timestamptz`,
   `ALTER TABLE requests ADD COLUMN IF NOT EXISTS alerted_at timestamptz`,
   `ALTER TABLE requests ADD COLUMN IF NOT EXISTS alert_claimed_at timestamptz`,
+  `CREATE SEQUENCE IF NOT EXISTS partner_ref_seq START 1001`,
+  `CREATE TABLE IF NOT EXISTS partner_applications (
+    id               bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    ref              text NOT NULL UNIQUE DEFAULT 'PT-' || nextval('partner_ref_seq'),
+    type             text NOT NULL CHECK (type IN ('trucking', 'clearing')),
+    status           text NOT NULL DEFAULT 'New' CHECK (status IN ('New', 'Contacted', 'Approved', 'Declined')),
+    company          text NOT NULL,
+    contact_name     text NOT NULL,
+    contact_phone    text NOT NULL,
+    details          jsonb NOT NULL,
+    created_at       timestamptz NOT NULL DEFAULT now(),
+    updated_by       text,
+    updated_at       timestamptz,
+    alerted_at       timestamptz,
+    alert_claimed_at timestamptz
+  )`,
   `CREATE TABLE IF NOT EXISTS rate_limits (
     key        text PRIMARY KEY,
     count      int NOT NULL,

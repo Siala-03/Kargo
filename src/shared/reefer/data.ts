@@ -62,6 +62,30 @@ export const BORDERS = [
 export type RequestStatus = 'Pending' | 'Confirmed' | 'In transit' | 'Delivered'
 export const STATUSES: RequestStatus[] = ['Pending', 'Confirmed', 'In transit', 'Delivered']
 
+export type PartnerStatus = 'New' | 'Contacted' | 'Approved' | 'Declined'
+export const PARTNER_STATUSES: PartnerStatus[] = ['New', 'Contacted', 'Approved', 'Declined']
+
+export const PARTNER_FEATURES = [
+  'GPS tracking on every truck',
+  'Temperature data loggers',
+  'Goods-in-transit insurance',
+  'Pharma-grade (GDP) certified',
+]
+
+/** What dispatch sees of a partner application. */
+export type StaffPartner = {
+  ref: string
+  type: 'trucking' | 'clearing'
+  status: PartnerStatus
+  company: string
+  contactName: string
+  contactPhone: string
+  details: Record<string, unknown>
+  createdAt: string
+  updatedBy?: string
+  updatedAt?: string
+}
+
 /** What dispatch sees of a request. Never sent to customers. */
 export type StaffRequest = ServiceRequest & {
   contactName: string
