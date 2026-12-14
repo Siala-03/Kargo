@@ -27,6 +27,7 @@ export default function PartnerLead() {
         { title: 'Coming next: a free trip and invoice tool', body: 'Early members get it first and help us decide what it does.' },
       ]}
       action="Join early access"
+      message="Hello Kagoline, I want to get truck or clearing jobs. My company:"
       next="We will call you to learn about your company and the jobs you want."
       onSend={(value) => {
         const shared = {

@@ -9,6 +9,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
     body: [
       'What you type into our forms: your name, phone number, company, cargo, route and, for partners, your fleet and licence details.',
       'Which advert, link or QR code brought you here, so we know what works.',
+      'What you send us if you choose to chat on WhatsApp, which has its own privacy policy.',
       'A coded form of your internet address and phone number, kept for up to a day, to stop spam.',
     ],
   },

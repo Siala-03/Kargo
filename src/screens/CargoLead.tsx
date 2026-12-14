@@ -21,6 +21,7 @@ export default function CargoLead() {
         { title: 'Trusted partners', body: 'Transport and clearing are done by partner companies we work with.' },
       ]}
       action="Get a price"
+      message={`Hello Kagoline, I need ${clearingFirst ? 'customs clearing' : 'a truck'}. My cargo and route:`}
       next="We will call you to confirm the details and give you a price."
       after={
         <a href="/?start=my-requests" className="mt-3 inline-block text-sm font-medium text-brand-text hover:text-brand-ink">

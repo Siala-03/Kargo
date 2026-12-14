@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react'
-import { ArrowRight, CheckCircle2, Download, Loader2, MapPin, Phone } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Download, Loader2, MapPin, MessageCircle, Phone } from 'lucide-react'
 
 import { useInstall } from '../../pwa'
+import { visitSource } from '../../source'
 import { ADDRESS, PHONE } from './data'
 import { FormError, SpamTrap } from './Field'
 import { Logo } from './Logo'
@@ -16,11 +17,13 @@ type Props = {
   /** What happens next, shown once it is sent. */
   next: string
   after?: React.ReactNode
+  /** What a WhatsApp chat starts with. */
+  message: string
   children: React.ReactNode
 }
 
 /** A page an advert opens: one message, one short form. */
-export function LeadPage({ title, intro, points, action, onSend, next, after, children }: Props) {
+export function LeadPage({ title, intro, points, action, onSend, next, after, message, children }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [reference, setReference] = useState('')
@@ -67,6 +70,7 @@ export function LeadPage({ title, intro, points, action, onSend, next, after, ch
               Your reference is <span className="font-mono font-medium text-ink">{reference}</span>. {next}
             </p>
             {after}
+            <WhatsApp message={`Hello Kagoline, I just sent request ${reference}.`} />
             <InstallCard />
             <CallLink className="mt-6 inline-flex items-center gap-2 text-sm text-ink-2">
               Urgent? Call <span className="font-mono font-medium text-ink">{PHONE}</span>
@@ -113,6 +117,7 @@ export function LeadPage({ title, intro, points, action, onSend, next, after, ch
                   </>
                 )}
               </button>
+              <WhatsApp message={message} />
               <PrivacyNote />
             </form>
             <ul className="grid gap-5 lg:hidden">
@@ -194,6 +199,22 @@ function CallLink({ className, children }: { className: string; children: React.
   return (
     <a href={`tel:${PHONE.replaceAll(' ', '')}`} className={className}>
       <Phone className="size-4 text-brand-text" /> {children}
+    </a>
+  )
+}
+
+/** Says which advert they came from, as a chat doesn't pass through the form. */
+function WhatsApp({ message }: { message: string }) {
+  const source = visitSource()
+  const text = source ? `${message} (${source})` : message
+  return (
+    <a
+      href={`https://wa.me/${PHONE.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`}
+      target="_blank"
+      rel="noopener"
+      className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-md border border-line-strong bg-surface text-sm font-semibold text-ink transition-colors duration-150 ease-out hover:bg-sunken"
+    >
+      <MessageCircle className="size-4 text-ok" /> Chat on WhatsApp
     </a>
   )
 }
