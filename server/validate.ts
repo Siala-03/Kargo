@@ -1,5 +1,5 @@
 import {
-  BORDERS, COMMODITIES, COUNTRIES, PARTNER_FEATURES, REGIONAL_PLACES, TRUCKS,
+  BORDERS, CARGO_SERVICES, CARGO_TIMES, COMMODITIES, COUNTRIES, FLEET_LOADS, PARTNER_FEATURES, REGIONAL_PLACES, TRUCKS,
 } from '../src/shared/reefer/data.ts'
 
 /** A problem with what the customer sent. Its message is shown to them. */
@@ -27,9 +27,18 @@ export function parseRequest(body: unknown): NewRequest {
       return trucks(input)
     case 'clearing':
       return clearing(input)
+    case 'cargo':
+      return cargo(input)
     default:
       throw new InvalidInput('Unknown request type.')
   }
+}
+
+/** Which advert brought them. Only for our own use, so anything odd is dropped rather than refused. */
+export function parseSource(body: unknown): string | undefined {
+  const { source } = body as Input
+  const clean = typeof source === 'string' ? source.replace(/[\x00-\x1f]/g, '').trim().slice(0, 200) : ''
+  return clean || undefined
 }
 
 export function parseRating(body: unknown) {
@@ -56,6 +65,7 @@ export function parsePartner(body: unknown) {
   const input = object(body, 'application')
   const type = oneOf(input.type, ['trucking', 'clearing'], 'type of company')
   const company = text(input.company, 'company name', 200)
+  if (input.signup === true) return { type, company, ...contact(input), details: signup(input, type) }
   const tin = text(input.tin, 'TIN', 30).replace(/\D/g, '')
   if (tin.length !== 9) throw new InvalidInput('The TIN must be 9 digits.')
   const address = text(input.address, 'office address', 300)
@@ -81,6 +91,40 @@ export function parsePartner(body: unknown) {
     features: Array.isArray(input.features) ? PARTNER_FEATURES.filter((f) => (input.features as unknown[]).includes(f)) : [],
   }
   return { type, company, ...contact(input), details }
+}
+
+/** The few details the advert page asks for. */
+function signup(input: Input, type: string): Input {
+  if (type === 'clearing') return { signup: true }
+  const load = oneOf(input.load, FLEET_LOADS.map((l) => l.id), 'type of truck')
+  const chosen = Array.isArray(input.sizes) ? input.sizes : []
+  const sizes = TRUCKS.map((t) => t.tons).filter((tons) => chosen.includes(tons))
+  if (!sizes.length) throw new InvalidInput('Choose at least one truck size.')
+  return { signup: true, load, sizes, count: whole(input.count, 'number of trucks', 1, 500) }
+}
+
+/** The advert page's short form. Kept with the other requests, under the nearest type. */
+function cargo(input: Input): NewRequest {
+  const service = oneOf(input.service, CARGO_SERVICES.map((s) => s.id), 'service')
+  const load = service === 'clearing' ? null : oneOf(input.load, ['reefer', 'dry'], 'type of truck')
+  const goods = text(input.goods, 'cargo', 120)
+  const from = text(input.from, 'pickup place', 120)
+  const to = text(input.to, 'destination', 120)
+  const when = oneOf(input.when, CARGO_TIMES, 'time')
+  const tons = input.tons ?? null
+  if (tons !== null && !(typeof tons === 'number' && tons > 0 && tons <= 5000)) {
+    throw new InvalidInput('Enter the cargo weight in tons.')
+  }
+  const truck = load === 'dry' ? 'Dry truck' : 'Reefer truck'
+  return {
+    type: service === 'clearing' ? 'clearing' : 'quick',
+    title: `${service === 'clearing' ? 'Customs clearing' : service === 'both' ? `${truck} + clearing` : truck} · ${goods}`,
+    route: `${from} → ${to}`,
+    detail: tons === null ? when : `${tons} tons, ${when.toLowerCase()}`,
+    temp: null,
+    ...contact(input),
+    details: { service, load, goods, from, to, tons, when },
+  }
 }
 
 function quick(input: Input): NewRequest {

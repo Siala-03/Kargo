@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Loader2, ArrowRight } from 'lucide-react'
 
 import { AppShell, NavKey } from '../shared/reefer/AppShell'
+import { PrivacyNote } from '../shared/reefer/LeadPage'
 import { type ClearingInput, dayFromNow } from '../api'
 import { DocList, Field, FormError, Section, SpamTrap, inputClass } from '../shared/reefer/Field'
 import { BORDERS, COMMODITIES } from '../shared/reefer/data'
@@ -182,6 +183,7 @@ export default function ClearingForwarding(props: Props) {
                   </>
                 )}
               </button>
+              <PrivacyNote />
             </div>
           </div>
         </aside>

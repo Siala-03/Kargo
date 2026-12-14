@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { ArrowRight, Loader2, CheckCircle2, MapPin, Minus, Plus, Phone } from 'lucide-react'
 
+import { PrivacyNote } from '../shared/reefer/LeadPage'
 import { PublicHeader } from '../shared/reefer/PublicHeader'
 import { type QuickInput, dayFromNow } from '../api'
 import { Field, FormError, SpamTrap, inputClass } from '../shared/reefer/Field'
@@ -80,7 +81,7 @@ export default function QuickRequest(props: Props) {
               <h2 className="mt-4 text-xl font-semibold">Request received</h2>
               <p className="mt-2 text-sm text-ink-2">
                 Reference <span className="font-mono font-medium text-ink">{reference}</span>. Dispatch will call{' '}
-                <span className="font-mono">{fullPhone}</span> within 30 minutes with trucks and a price.
+                <span className="font-mono">{fullPhone}</span> with trucks and a price.
               </p>
               <div className="mt-6 rounded-lg bg-sunken p-4">
                 <p className="text-sm font-medium text-ink">Follow this request</p>
@@ -236,6 +237,7 @@ export default function QuickRequest(props: Props) {
                   Use the full form
                 </button>
               </p>
+              <PrivacyNote />
             </form>
           )}
         </div>
@@ -258,7 +260,7 @@ const RW = COUNTRIES[0].cities
 
 const HOW = [
   { title: 'Send the basics', body: 'Route, cargo, truck size and a phone number.' },
-  { title: 'We call within 30 minutes', body: 'Dispatch confirms availability and gives you a price.' },
+  { title: 'We call you back', body: 'Dispatch confirms availability and gives you a price.' },
   { title: 'Truck arrives pre-cooled', body: 'Set to the right temperature before loading.' },
 ]
 

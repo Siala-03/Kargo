@@ -14,6 +14,15 @@ Exported from [this design](https://www.magicpatterns.com/os/hxR6RCo9sdhw1M71DXv
 Staff sign in at http://localhost:5173/dispatch to work through requests and partner applications.
 `npm run staff:add` adds a staff member, or resets the password of an existing one.
 
+## Adverts
+
+Adverts and QR codes open a short form of their own. Add `src` to say where each one is, and dispatch shows it on the request:
+
+- `/cargo?src=ksez-flyer` for cargo owners, or `/cargo?need=clearing&src=magerwa-flyer` to lead with customs clearing
+- `/partners?src=magerwa-flyer` for truck owners and clearing agents
+
+`utm_source`, `utm_campaign`, `utm_content` and `utm_term` work too.
+
 ## Email alerts
 
 Fill in `SMTP_USER`, `SMTP_PASS` and `ALERT_TO` in `.env` (see `.env.example`), then run `npm run alerts:test`

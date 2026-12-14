@@ -13,7 +13,7 @@ import {
 } from '../api'
 import { Field, FormError, inputClass } from '../shared/reefer/Field'
 import { Logo } from '../shared/reefer/Logo'
-import { PARTNER_STATUSES, STATUSES, type StaffPartner, type StaffRequest } from '../shared/reefer/data'
+import { FLEET_LOADS, PARTNER_STATUSES, STATUSES, type StaffPartner, type StaffRequest } from '../shared/reefer/data'
 import { StatusPill } from '../shared/reefer/StatusPill'
 
 const REFRESH_MS = 30_000
@@ -343,6 +343,7 @@ function Row<T extends StaffRequest | StaffPartner>({
             <span className="font-mono">{item.ref}</span>
             <span>{source.detail(item)}</span>
             <span>Received {when(item.createdAt)}</span>
+            {!!item.details.source && <span className="min-w-0 break-words">From {String(item.details.source)}</span>}
           </p>
         </div>
         <div className="min-w-0 text-sm">
@@ -400,7 +401,7 @@ const REQUESTS: Source<StaffRequest> = {
   title: (r) => r.title,
   detail: (r) => r.detail,
   more: requestDetails,
-  searchable: (r) => [r.route, r.title, String(r.details.company ?? '')],
+  searchable: (r) => [r.route, r.title, String(r.details.company ?? ''), String(r.details.source ?? '')],
 }
 
 const PARTNERS: Source<StaffPartner> = {
@@ -413,11 +414,13 @@ const PARTNERS: Source<StaffPartner> = {
   heading: (p) => p.company,
   title: (p) => (p.type === 'trucking' ? 'Trucking & logistics' : 'Clearing & forwarding'),
   detail: (p) => {
-    const trucks = fleetOf(p).reduce((sum, t) => sum + t.count, 0)
-    return p.type === 'trucking' ? `${trucks} ${trucks === 1 ? 'truck' : 'trucks'}` : `Licence ${p.details.licenceNo}`
+    if (p.type === 'clearing') return p.details.signup ? 'Early access' : `Licence ${p.details.licenceNo}`
+    const trucks = p.details.signup ? Number(p.details.count) : fleetOf(p).reduce((sum, t) => sum + t.count, 0)
+    const count = `${trucks} ${trucks === 1 ? 'truck' : 'trucks'}`
+    return p.details.signup ? `Early access, ${count}, ${loadOf(p)?.toLowerCase()}` : count
   },
   more: partnerDetails,
-  searchable: (p) => [p.company, String(p.details.tin)],
+  searchable: (p) => [p.company, String(p.details.tin ?? ''), String(p.details.source ?? '')],
 }
 
 type Place = { country: string; city: string; address: string | null }
@@ -432,7 +435,9 @@ function requestDetails(r: StaffRequest): Detail[] {
     ['Company', text('company')],
     ['Pickup', d.origin ? place(d.origin as Place) : ''],
     ...stops.map((s, i): Detail => [stops.length > 1 ? `Drop-off ${i + 1}` : 'Drop-off', place(s)]),
+    ['Cargo', text('goods')],
     ['Cargo weight', d.tons ? `${d.tons} tons` : ''],
+    ['When', text('when')],
     ['Cargo value (USD)', text('cargoValueUsd')],
     ['Temperature', r.temp ?? ''],
     ['Clearing & forwarding wanted', 'withClearing' in d ? yesNo('withClearing') : ''],
@@ -460,15 +465,22 @@ function partnerDetails(p: StaffPartner): Detail[] {
   const d = p.details
   const list = (key: string) => ((d[key] as string[] | undefined) ?? []).join(', ')
   return [
-    ['TIN', String(d.tin)],
-    ['Office address', String(d.address)],
+    ['TIN', d.tin ? String(d.tin) : ''],
+    ['Office address', d.address ? String(d.address) : ''],
+    ['Trucks', d.count ? `${d.count}, ${loadOf(p)?.toLowerCase()}` : ''],
+    ['Truck sizes', ((d.sizes as number[] | undefined) ?? []).map((t) => `${t}t`).join(', ')],
     ['Years operating reefers', d.years == null ? '' : String(d.years)],
     ['Customs agent licence no.', d.licenceNo ? String(d.licenceNo) : ''],
     ['Fleet', fleetOf(p).map((t) => `${t.count} × ${t.tons}t`).join(', ')],
-    ['Equipment and cover', p.type === 'trucking' ? list('features') || 'None selected' : ''],
+    ['Equipment and cover', d.features ? list('features') || 'None selected' : ''],
     ['Border posts and ports', list('borders')],
     ['Countries', list('areas')],
   ]
+}
+
+function loadOf(p: StaffPartner) {
+  const load = FLEET_LOADS.find((l) => l.id === p.details.load)
+  return load?.id === 'both' ? 'Refrigerated and dry' : load?.label
 }
 
 function fleetOf(p: StaffPartner) {

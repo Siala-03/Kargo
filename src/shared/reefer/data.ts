@@ -72,6 +72,23 @@ export const PARTNER_FEATURES = [
   'Pharma-grade (GDP) certified',
 ]
 
+/** A refrigerated truck or an ordinary one. */
+export type Load = 'reefer' | 'dry'
+export type FleetLoad = Load | 'both'
+export const FLEET_LOADS: { id: FleetLoad; label: string }[] = [
+  { id: 'reefer', label: 'Refrigerated' },
+  { id: 'dry', label: 'Dry' },
+  { id: 'both', label: 'Both' },
+]
+
+export type CargoService = 'transport' | 'both' | 'clearing'
+export const CARGO_SERVICES: { id: CargoService; label: string }[] = [
+  { id: 'transport', label: 'Truck' },
+  { id: 'both', label: 'Truck + clearing' },
+  { id: 'clearing', label: 'Customs clearing' },
+]
+export const CARGO_TIMES = ['This week', 'Next week', 'Later', 'Every week']
+
 /** What dispatch sees of a partner application. */
 export type StaffPartner = {
   ref: string

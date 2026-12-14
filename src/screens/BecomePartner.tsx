@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Truck, FileCheck2, Minus, Plus, Loader2, ArrowRight, CheckCircle2 } from 'lucide-react'
 
 import type { PartnerInput } from '../api'
+import { PrivacyNote } from '../shared/reefer/LeadPage'
 import { PublicHeader } from '../shared/reefer/PublicHeader'
 import { DocList, Field, FormError, Section, SpamTrap, inputClass } from '../shared/reefer/Field'
 import { TRUCKS, COUNTRIES, BORDERS, PARTNER_FEATURES } from '../shared/reefer/data'
@@ -246,6 +247,7 @@ export default function BecomePartner(props: Props) {
                   )}
                 </button>
               </div>
+              <PrivacyNote />
             </div>
           </form>
         )}

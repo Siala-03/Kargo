@@ -8,7 +8,7 @@ import { PHONE } from '../src/shared/reefer/data.ts'
 import { clearExpiredLimits, createLimit } from './limits.ts'
 import { COLUMNS, readJson, toServiceRequest } from './requests.ts'
 import { staffRoutes } from './staff.ts'
-import { InvalidInput, parsePartner, parseRating, parseRequest } from './validate.ts'
+import { InvalidInput, parsePartner, parseRating, parseRequest, parseSource } from './validate.ts'
 
 export type Query = (text: string, params?: unknown[]) => Promise<Record<string, unknown>[]>
 
@@ -78,7 +78,7 @@ export function createApp(query: Query, { sendAlerts, clientIp = () => 'local' }
          (ref, owner_hash, type, title, route, detail, temp, contact_name, contact_phone, details)
        VALUES ('${prefix}' || nextval('${sequence}'), $1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
        RETURNING ${COLUMNS}`,
-      [owner, r.type, r.title, r.route, r.detail, r.temp, r.contactName, r.contactPhone, JSON.stringify(r.details)]
+      [owner, r.type, r.title, r.route, r.detail, r.temp, r.contactName, r.contactPhone, JSON.stringify({ ...r.details, source: parseSource(body) })]
     )
     // Not awaited: the request is saved, so the customer needn't wait for the email.
     sendAlerts?.()
@@ -93,7 +93,7 @@ export function createApp(query: Query, { sendAlerts, clientIp = () => 'local' }
     const [row] = await query(
       `INSERT INTO partner_applications (type, company, contact_name, contact_phone, details)
        VALUES ($1, $2, $3, $4, $5::jsonb) RETURNING ref`,
-      [p.type, p.company, p.contactName, p.contactPhone, JSON.stringify(p.details)]
+      [p.type, p.company, p.contactName, p.contactPhone, JSON.stringify({ ...p.details, source: parseSource(body) })]
     )
     sendAlerts?.()
     return c.json({ ref: row.ref }, 201)

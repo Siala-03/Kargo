@@ -6,6 +6,9 @@ import RequestTrucks from './screens/RequestTrucks'
 import ClearingForwarding from './screens/ClearingForwarding'
 import MyRequests from './screens/MyRequests'
 import BecomePartner from './screens/BecomePartner'
+import CargoLead from './screens/CargoLead'
+import PartnerLead from './screens/PartnerLead'
+import Privacy from './screens/Privacy'
 import Dispatch from './screens/Dispatch'
 import type { NavKey } from './shared/reefer/AppShell'
 import type { ServiceRequest } from './shared/reefer/data'
@@ -26,13 +29,30 @@ export const folders = [
 
 type Props = { start?: string }
 
+/** Pages with an address of their own. `scripts/build-vercel.mjs` lists them too. */
+const PAGES: Record<string, React.ComponentType> = {
+  '/dispatch': Dispatch,
+  '/cargo': CargoLead,
+  '/partners': PartnerLead,
+  '/privacy': Privacy,
+}
+
 export default function App(props: Props) {
-  const isDispatch = window.location.pathname.replace(/\/$/, '') === '/dispatch'
-  return isDispatch ? <Dispatch /> : <CustomerApp {...props} />
+  const [path, setPath] = useState(window.location.pathname)
+  useEffect(() => {
+    const onBack = () => setPath(window.location.pathname)
+    window.addEventListener('popstate', onBack)
+    return () => window.removeEventListener('popstate', onBack)
+  }, [])
+  const Page = PAGES[path.replace(/\/$/, '')]
+  return Page ? <Page /> : <CustomerApp {...props} />
 }
 
 function CustomerApp({ start = QUICK }: Props) {
   const [step, setStep] = useState(start)
+  useEffect(() => {
+    document.title = 'Kagoline: reefer trucks in Rwanda and East Africa'
+  }, [])
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
   const [error, setError] = useState('')

@@ -57,7 +57,7 @@ export default function MyRequests({ requests = [], loadError, submitted, onRetr
               <p className="mt-0.5 text-ink-2">
                 {submitted.kind === 'Clearing'
                   ? 'An agent will contact you about any documents still needed.'
-                  : 'We will call your contact with truck plates and a quote within 2 hours.'}
+                  : 'We will call your contact with truck plates and a quote.'}
               </p>
             </div>
           </div>

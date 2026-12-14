@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { Minus, Plus, X, Thermometer, MapPin, Sparkles, Loader2, ArrowRight } from 'lucide-react'
 
 import { AppShell, NavKey } from '../shared/reefer/AppShell'
+import { PrivacyNote } from '../shared/reefer/LeadPage'
 import { type TrucksInput, dayFromNow } from '../api'
 import { Field, FormError, Section, SpamTrap, inputClass } from '../shared/reefer/Field'
 import { TRUCKS, COUNTRIES, COMMODITIES } from '../shared/reefer/data'
@@ -91,7 +92,7 @@ export default function RequestTrucks(props: Props) {
           <header className="mb-8">
             <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">Request reefer trucks</h1>
             <p className="mt-1.5 max-w-xl text-sm text-muted">
-              Tell us what you are moving and where. Dispatch confirms the trucks and price within 2 hours.
+              Tell us what you are moving and where. Dispatch calls you to confirm the trucks and price.
             </p>
           </header>
 
@@ -447,6 +448,7 @@ export default function RequestTrucks(props: Props) {
                 )}
               </button>
               <p className="mt-3 text-center text-xs text-muted">No payment now. You approve the quote first.</p>
+              <PrivacyNote />
             </div>
           </div>
         </aside>

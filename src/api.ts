@@ -1,4 +1,7 @@
-import type { PartnerStatus, RequestStatus, ServiceRequest, StaffPartner, StaffRequest } from './shared/reefer/data'
+import type {
+  CargoService, FleetLoad, Load, PartnerStatus, RequestStatus, ServiceRequest, StaffPartner, StaffRequest,
+} from './shared/reefer/data'
+import { visitSource } from './source'
 
 type Contact = { contactName: string; contactPhone: string }
 type Place = { country: string; city: string; address?: string }
@@ -45,6 +48,18 @@ export type ClearingInput = Contact & {
   needsTruck: boolean
 }
 
+/** The short form adverts open. */
+export type CargoInput = Contact & {
+  type: 'cargo'
+  service: CargoService
+  load?: Load
+  from: string
+  to: string
+  goods: string
+  tons?: number
+  when: string
+}
+
 export type RequestInput = QuickInput | TrucksInput | ClearingInput
 export type RatingInput = { stars: number; tags: string[]; comment: string }
 
@@ -53,14 +68,25 @@ export type PartnerInput = Contact & { company: string; tin: string; address: st
     | { type: 'clearing'; licenceNo: string; borders: string[] }
   )
 
-/** What the hidden `SpamTrap` field on the page holds. */
-const trap = () => document.querySelector<HTMLInputElement>('input[name="trap"]')?.value
+/** The short form adverts open. */
+export type PartnerSignup = Contact & { signup: true; company: string } & (
+    | { type: 'trucking'; load: FleetLoad; sizes: number[]; count: number }
+    | { type: 'clearing' }
+  )
+
+/** Sent with every form: what the hidden `SpamTrap` field holds, and which advert brought the visitor. */
+const extras = () => ({
+  trap: document.querySelector<HTMLInputElement>('input[name="trap"]')?.value,
+  source: visitSource(),
+})
 
 export const listRequests = () => call<ServiceRequest[]>('/api/requests')
 export const createRequest = (input: RequestInput) =>
-  call<ServiceRequest>('/api/requests', 'POST', { ...input, trap: trap() })
-export const createPartner = (input: PartnerInput) =>
-  call<{ ref: string }>('/api/partners', 'POST', { ...input, trap: trap() })
+  call<ServiceRequest>('/api/requests', 'POST', { ...input, ...extras() })
+export const createCargoLead = (input: CargoInput) =>
+  call<ServiceRequest>('/api/requests', 'POST', { ...input, ...extras() })
+export const createPartner = (input: PartnerInput | PartnerSignup) =>
+  call<{ ref: string }>('/api/partners', 'POST', { ...input, ...extras() })
 export const rateRequest = (ref: string, input: RatingInput) =>
   call<ServiceRequest>(`/api/requests/${encodeURIComponent(ref)}/rating`, 'PUT', input)
 
