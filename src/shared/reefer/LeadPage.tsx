@@ -206,7 +206,7 @@ function CallLink({ className, children }: { className: string; children: React.
 /** Says which advert they came from, as a chat doesn't pass through the form. */
 function WhatsApp({ message }: { message: string }) {
   const source = visitSource()
-  const text = source ? `${message} (${source})` : message
+  const text = source ? `[${source}] ${message} ` : `${message} `
   return (
     <a
       href={`https://wa.me/${PHONE.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`}
