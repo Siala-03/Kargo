@@ -23,7 +23,7 @@ const post = (app: ReturnType<typeof createApp>, contactName = 'Test Person') =>
     }),
   })
 
-test('emails each request once and groups a burst', async () => {
+test('emails each request once, on its own', async () => {
   const sent: Email[] = []
   const alerts = createAlerts(query, async (email) => void sent.push(email), 'http://site/dispatch', { maxEmails: 1 })
   const app = createApp(query, { sendAlerts: alerts.notify })
@@ -34,14 +34,16 @@ test('emails each request once and groups a burst', async () => {
   assert.match(sent[0].subject, new RegExp(`${ref}: Huye → Rubavu`))
   assert.match(sent[0].text, /Test Person, \+250 700 000 000[\s\S]*http:\/\/site\/dispatch/)
 
-  // Past the email limit: they wait, then go out together.
-  await Promise.all([post(app), post(app), post(app)])
+  // Past the email limit they wait, then each still gets an email of its own.
+  const burst = await Promise.all([post(app), post(app), post(app)])
+  const refs = await Promise.all(burst.map(async (res) => (await res.json()).ref as string))
   await sleep(200)
   assert.equal(sent.length, 1)
   await query('DELETE FROM rate_limits')
-  await Promise.all([alerts.notify(), alerts.notify(), alerts.notify()])
-  assert.equal(sent.length, 2)
-  assert.equal(sent[1].subject, '3 new requests')
+  const roomy = createAlerts(query, async (email) => void sent.push(email), 'http://site/dispatch')
+  await Promise.all([roomy.notify(), roomy.notify(), roomy.notify()])
+  assert.deepEqual(sent.slice(1).map((e) => e.subject).sort(), refs.map((r) => `New request ${r}: Huye → Rubavu`).sort())
+  for (const email of sent) assert.equal(email.text.match(/KG-\d+/g)?.length, 1)
 })
 
 test('a failed email does not affect the customer and is retried', async () => {

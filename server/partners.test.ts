@@ -40,8 +40,8 @@ test('an application is saved, emailed and managed by staff only', async () => {
   assert.equal((await call('/partners', 'POST', clearing)).status, 201)
 
   await alerts.notify()
-  assert.equal(sent.length, 1)
-  assert.equal(sent[0].subject, '2 new partner applications')
+  assert.equal(sent.length, 2)
+  assert.match(sent[0].subject, /^New partner application PT-.+: Test Haulage$/)
   assert.match(sent[0].text, /Test Haulage/)
 
   assert.equal((await call('/staff/partners')).status, 401)
