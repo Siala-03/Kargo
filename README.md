@@ -13,6 +13,10 @@ Exported from [this design](https://www.magicpatterns.com/os/hxR6RCo9sdhw1M71DXv
 
 Staff sign in at http://localhost:5173/dispatch to work through requests and partner applications.
 `npm run staff:add` adds a staff member, or resets the password of an existing one.
+New staff can also choose "Request access" on the sign-in page; someone already signed in approves or declines them in the Staff tab.
+
+Customers can create an account with their phone number (and optionally an email) from "Sign in" in the header.
+Requests they sent from that browser before signing up move into the account.
 
 ## Adverts
 

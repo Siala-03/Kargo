@@ -87,3 +87,35 @@ test('passwords are hashed, short ones refused, and guessing is blocked', async 
   for (let i = 0; i < 4; i++) assert.equal((await attempt('dispatch@example.com', 'x')).status, 401)
   assert.equal((await attempt('dispatch@example.com', password)).status, 429)
 })
+
+test('new staff can sign up but see nothing until another staff member approves them', async () => {
+  await query('DELETE FROM rate_limits')
+  const newcomer = { name: 'Nia', email: 'nia@example.com', password: 'another long password' }
+  assert.equal((await call('/staff/signup', 'POST', { ...newcomer, password: 'short' })).status, 400)
+  assert.equal((await call('/staff/signup', 'POST', newcomer)).status, 201)
+  // A taken email gets the same answer and changes nothing.
+  assert.equal((await call('/staff/signup', 'POST', { ...newcomer, email: 'dispatch@example.com' })).status, 201)
+
+  const waiting = await call('/staff/login', 'POST', { email: newcomer.email, password: newcomer.password })
+  assert.equal(waiting.status, 403)
+  assert.equal(waiting.headers.get('set-cookie'), null)
+  assert.equal((await call('/staff/login', 'POST', { email: newcomer.email, password: 'wrong password!' })).status, 401)
+
+  const cookie = await login()
+  const team = await (await call('/staff/team', 'GET', undefined, cookie)).json()
+  const nia = team.find((m: { email: string }) => m.email === newcomer.email)
+  assert.equal(nia.approved, false)
+  assert.equal(team.find((m: { isMe: boolean }) => m.isMe).name, 'Dee')
+  assert.equal((await call('/staff/team', 'GET', undefined, customer)).status, 401)
+
+  const approved = await call(`/staff/team/${nia.id}/approve`, 'POST', undefined, cookie)
+  assert.equal((await approved.json()).approvedBy, 'Dee')
+  assert.equal((await call(`/staff/team/${nia.id}/approve`, 'POST', undefined, cookie)).status, 409)
+  const niaCookie = cookieOf(await call('/staff/login', 'POST', { email: newcomer.email, password: newcomer.password }))
+  assert.equal((await call('/staff/requests', 'GET', undefined, niaCookie)).status, 200)
+
+  const me = team.find((m: { isMe: boolean }) => m.isMe)
+  assert.equal((await call(`/staff/team/${me.id}`, 'DELETE', undefined, cookie)).status, 400)
+  assert.equal((await call(`/staff/team/${nia.id}`, 'DELETE', undefined, cookie)).status, 200)
+  assert.equal((await call('/staff/requests', 'GET', undefined, niaCookie)).status, 401)
+})

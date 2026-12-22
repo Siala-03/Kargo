@@ -2,9 +2,10 @@ import { createHash, randomUUID } from 'node:crypto'
 
 import { type Context, Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
-import { getCookie, setCookie } from 'hono/cookie'
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
 import { PHONE } from '../src/shared/reefer/data.ts'
+import { accountRoutes, customerOf } from './accounts.ts'
 import { clearExpiredLimits, createLimit } from './limits.ts'
 import { COLUMNS, readJson, toServiceRequest } from './requests.ts'
 import { staffRoutes } from './staff.ts'
@@ -58,10 +59,11 @@ export function createApp(query: Query, { sendAlerts, clientIp = () => 'local' }
 
   app.get('/requests', async (c) => {
     const owner = ownerOf(c)
-    if (!owner) return c.json([])
+    const customer = await customerOf(query, c)
+    if (!owner && !customer) return c.json([])
     const rows = await query(
-      `SELECT ${COLUMNS} FROM requests WHERE owner_hash = $1 ORDER BY created_at DESC, id DESC LIMIT 200`,
-      [owner]
+      `SELECT ${COLUMNS} FROM requests WHERE ${MINE} ORDER BY created_at DESC, id DESC LIMIT 200`,
+      [owner ?? '', customer?.id ?? null]
     )
     return c.json(rows.map(toServiceRequest))
   })
@@ -72,13 +74,14 @@ export function createApp(query: Query, { sendAlerts, clientIp = () => 'local' }
     const refusal = await refuseSpam(c, body, r.contactPhone)
     if (refusal) return refusal
     const owner = ownerOf(c) ?? startVisit(c)
+    const customer = await customerOf(query, c)
     const [prefix, sequence] = r.type === 'clearing' ? ['CF-', 'clearing_ref_seq'] : ['KG-', 'truck_ref_seq']
     const rows = await query(
       `INSERT INTO requests
-         (ref, owner_hash, type, title, route, detail, temp, contact_name, contact_phone, details)
-       VALUES ('${prefix}' || nextval('${sequence}'), $1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
+         (ref, owner_hash, type, title, route, detail, temp, contact_name, contact_phone, details, customer_id)
+       VALUES ('${prefix}' || nextval('${sequence}'), $1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10)
        RETURNING ${COLUMNS}`,
-      [owner, r.type, r.title, r.route, r.detail, r.temp, r.contactName, r.contactPhone, JSON.stringify({ ...r.details, source: parseSource(body) })]
+      [owner, r.type, r.title, r.route, r.detail, r.temp, r.contactName, r.contactPhone, JSON.stringify({ ...r.details, source: parseSource(body) }), customer?.id ?? null]
     )
     // Not awaited: the request is saved, so the customer needn't wait for the email.
     sendAlerts?.()
@@ -103,14 +106,15 @@ export function createApp(query: Query, { sendAlerts, clientIp = () => 'local' }
     const { stars, tags, comment } = parseRating(await readJson(c))
     const rows = await query(
       `UPDATE requests SET rating = $1, rating_tags = $2, rating_comment = $3
-       WHERE ref = $4 AND owner_hash = $5 AND status = 'Delivered' AND rating IS NULL
+       WHERE ref = $4 AND (${mine(5)}) AND status = 'Delivered' AND rating IS NULL
        RETURNING ${COLUMNS}`,
-      [stars, tags, comment, c.req.param('ref'), ownerOf(c) ?? '']
+      [stars, tags, comment, c.req.param('ref'), ownerOf(c) ?? '', (await customerOf(query, c))?.id ?? null]
     )
     if (!rows.length) return c.json({ error: 'This trip cannot be rated.' }, 409)
     return c.json(toServiceRequest(rows[0]))
   })
 
+  app.route('/account', accountRoutes(query, { clientIp, visitorOf: ownerOf, endVisit }))
   app.route('/staff', staffRoutes(query, clientIp, sendAlerts))
 
   app.get('/health', (c) => c.json({ ok: true }))
@@ -126,8 +130,14 @@ export function createApp(query: Query, { sendAlerts, clientIp = () => 'local' }
   return app
 }
 
+/** Requests the browser sent, by its visitor id in parameter n, or the signed-in customer's, in parameter n + 1. */
+function mine(n: number) {
+  return `owner_hash = $${n} OR customer_id = $${n + 1}`
+}
+const MINE = mine(1)
+
 /**
- * There are no accounts yet, so requests belong to the browser that sent them:
+ * Without an account, requests belong to the browser that sent them:
  * a random id in a cookie scripts can't read. Only its hash is stored.
  */
 function ownerOf(c: Context): string | null {
@@ -145,6 +155,10 @@ function startVisit(c: Context): string {
     maxAge: 60 * 60 * 24 * 365,
   })
   return hash(id)
+}
+
+function endVisit(c: Context) {
+  deleteCookie(c, COOKIE, { path: '/' })
 }
 
 function hash(id: string): string {

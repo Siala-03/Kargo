@@ -90,6 +90,21 @@ export const createPartner = (input: PartnerInput | PartnerSignup) =>
 export const rateRequest = (ref: string, input: RatingInput) =>
   call<ServiceRequest>(`/api/requests/${encodeURIComponent(ref)}/rating`, 'PUT', input)
 
+export type Customer = { name: string; phone: string; email: string | null }
+export const currentCustomer = () => call<Customer>('/api/account/me')
+export const customerSignup = (input: { name: string; phone: string; email: string; password: string }) =>
+  call<Customer>('/api/account/signup', 'POST', { ...input, ...extras() })
+export const customerLogin = (login: string, password: string) =>
+  call<Customer>('/api/account/login', 'POST', { login, password })
+export const customerLogout = () => call('/api/account/logout', 'POST')
+
+export type TeamMember = { id: string; name: string; email: string; createdAt: string; approved: boolean; approvedBy?: string; isMe: boolean }
+export const staffSignup = (input: { name: string; email: string; password: string }) =>
+  call('/api/staff/signup', 'POST', { ...input, trap: extras().trap })
+export const listTeam = () => call<TeamMember[]>('/api/staff/team')
+export const approveStaff = (id: string) => call<TeamMember>(`/api/staff/team/${encodeURIComponent(id)}/approve`, 'POST')
+export const removeStaff = (id: string) => call(`/api/staff/team/${encodeURIComponent(id)}`, 'DELETE')
+
 export const currentStaff = () => call<{ name: string }>('/api/staff/me')
 export const staffLogin = (email: string, password: string) =>
   call<{ name: string }>('/api/staff/login', 'POST', { email, password })

@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Star, Truck, FileCheck2, CheckCircle2, Plus, Thermometer, Inbox } from 'lucide-react'
 
+import { useAccount } from '../shared/reefer/Account'
 import { AppShell, NavKey } from '../shared/reefer/AppShell'
 import { FormError } from '../shared/reefer/Field'
 import type { RatingInput } from '../api'
@@ -22,6 +23,7 @@ type Props = {
 export default function MyRequests({ requests = [], loadError, submitted, onRetry, onRate, onNavigate }: Props) {
   const [filter, setFilter] = useState<Filter>('All')
   const [open, setOpen] = useState<string | null>(null)
+  const account = useAccount()
 
   const items = requests ?? []
   const visible = items.filter((r) =>
@@ -59,6 +61,26 @@ export default function MyRequests({ requests = [], loadError, submitted, onRetr
                   ? 'An agent will contact you about any documents still needed.'
                   : 'We will call your contact with truck plates and a quote.'}
               </p>
+            </div>
+          </div>
+        )}
+
+        {account?.customer === null && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface p-4 text-sm">
+            <p className="text-ink-2">These requests are saved on this phone or computer only. Create an account to see them anywhere.</p>
+            <div className="flex gap-2">
+              <button
+                onClick={() => account.open('signin')}
+                className="h-9 rounded-md border border-line px-3.5 font-medium whitespace-nowrap hover:border-line-strong"
+              >
+                Sign in
+              </button>
+              <button
+                onClick={() => account.open('signup')}
+                className="h-9 rounded-md bg-brand px-3.5 font-semibold whitespace-nowrap text-ink hover:bg-brand-hover"
+              >
+                Create account
+              </button>
             </div>
           </div>
         )}

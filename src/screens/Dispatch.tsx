@@ -1,17 +1,22 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronDown, Inbox, Loader2, LogOut, Phone, RefreshCw, Search, Star } from 'lucide-react'
+import { CheckCircle2, ChevronDown, Inbox, Loader2, LogOut, Phone, RefreshCw, Search, Star } from 'lucide-react'
 
 import {
   ApiError,
+  type TeamMember,
+  approveStaff,
   currentStaff,
+  listTeam,
   listStaffPartners,
   listStaffRequests,
+  removeStaff,
   setPartnerStatus,
   setRequestStatus,
   staffLogin,
   staffLogout,
+  staffSignup,
 } from '../api'
-import { Field, FormError, inputClass } from '../shared/reefer/Field'
+import { Field, FormError, SpamTrap, inputClass } from '../shared/reefer/Field'
 import { Logo } from '../shared/reefer/Logo'
 import { FLEET_LOADS, PARTNER_STATUSES, STATUSES, type StaffPartner, type StaffRequest } from '../shared/reefer/data'
 import { StatusPill } from '../shared/reefer/StatusPill'
@@ -55,21 +60,60 @@ export default function Dispatch() {
   )
 }
 
+const MIN_STAFF_PASSWORD = 12
+
 function Login({ error: initialError, onSignedIn }: { error: string; onSignedIn: (name: string) => void }) {
+  const [mode, setMode] = useState<'signin' | 'signup' | 'requested'>('signin')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(initialError)
 
   const submit = async (form: HTMLFormElement) => {
     const data = new FormData(form)
+    const value = (name: string) => String(data.get(name) ?? '')
     setBusy(true)
     setError('')
     try {
-      onSignedIn((await staffLogin(String(data.get('email')), String(data.get('password')))).name)
+      if (mode === 'signup') {
+        if (value('password') !== value('again')) throw new Error('The passwords do not match.')
+        await staffSignup({ name: value('name'), email: value('email'), password: value('password') })
+        setMode('requested')
+        setBusy(false)
+      } else {
+        onSignedIn((await staffLogin(value('email'), value('password'))).name)
+      }
     } catch (e) {
       setError((e as Error).message)
       setBusy(false)
     }
   }
+
+  const switchTo = (next: typeof mode) => {
+    setMode(next)
+    setError('')
+  }
+
+  if (mode === 'requested') {
+    return (
+      <main className="grid min-h-screen place-items-center bg-page px-4 text-ink">
+        <div className="w-full max-w-sm rounded-xl border border-line bg-surface p-6 sm:p-8">
+          <Logo />
+          <CheckCircle2 className="mt-6 size-6 text-ok" />
+          <h1 className="mt-3 text-xl font-semibold tracking-tight">Request sent</h1>
+          <p className="mt-2 text-sm text-ink-2">
+            Ask someone at dispatch to approve you in the Staff tab. Then sign in with the email and password you chose.
+          </p>
+          <button
+            onClick={() => switchTo('signin')}
+            className="mt-6 flex h-11 w-full items-center justify-center rounded-md border border-line text-sm font-medium hover:border-line-strong"
+          >
+            Back to sign in
+          </button>
+        </div>
+      </main>
+    )
+  }
+
+  const signup = mode === 'signup'
 
   return (
     <main className="grid min-h-screen place-items-center bg-page px-4 text-ink">
@@ -81,16 +125,36 @@ function Login({ error: initialError, onSignedIn }: { error: string; onSignedIn:
         }}
       >
         <Logo />
-        <h1 className="mt-6 text-xl font-semibold tracking-tight">Dispatch sign in</h1>
-        <p className="mt-1 text-sm text-muted">For Kagoline staff only.</p>
-        <div className="mt-6 grid gap-4">
+        <h1 className="mt-6 text-xl font-semibold tracking-tight">{signup ? 'Request staff access' : 'Dispatch sign in'}</h1>
+        <p className="mt-1 text-sm text-muted">
+          {signup ? 'Someone at dispatch approves new staff before they can sign in.' : 'For Kagoline staff only.'}
+        </p>
+        <div key={mode} className="mt-6 grid gap-4">
+          {signup && (
+            <Field label="Your name">
+              <input name="name" required maxLength={120} autoComplete="name" className={inputClass} />
+            </Field>
+          )}
           <Field label="Email">
             <input name="email" type="email" required autoComplete="username" className={inputClass} />
           </Field>
-          <Field label="Password">
-            <input name="password" type="password" required autoComplete="current-password" className={inputClass} />
+          <Field label="Password" hint={signup ? `At least ${MIN_STAFF_PASSWORD} characters.` : undefined}>
+            <input
+              name="password"
+              type="password"
+              required
+              minLength={signup ? MIN_STAFF_PASSWORD : undefined}
+              autoComplete={signup ? 'new-password' : 'current-password'}
+              className={inputClass}
+            />
           </Field>
+          {signup && (
+            <Field label="Repeat password">
+              <input name="again" type="password" required autoComplete="new-password" className={inputClass} />
+            </Field>
+          )}
         </div>
+        {signup && <SpamTrap />}
         <div className="mt-6">
           <FormError message={error} />
         </div>
@@ -99,8 +163,18 @@ function Login({ error: initialError, onSignedIn }: { error: string; onSignedIn:
           disabled={busy}
           className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-brand text-sm font-semibold text-ink transition-colors duration-150 ease-out hover:bg-brand-hover disabled:opacity-60"
         >
-          {busy && <Loader2 className="size-4 animate-spin" />} Sign in
+          {busy && <Loader2 className="size-4 animate-spin" />} {signup ? 'Request access' : 'Sign in'}
         </button>
+        <p className="mt-5 text-center text-sm text-muted">
+          {signup ? 'Already approved? ' : 'New to the team? '}
+          <button
+            type="button"
+            onClick={() => switchTo(signup ? 'signin' : 'signup')}
+            className="font-medium text-brand-text hover:text-brand-ink"
+          >
+            {signup ? 'Sign in' : 'Request access'}
+          </button>
+        </p>
       </form>
     </main>
   )
@@ -125,7 +199,7 @@ type Source<T extends StaffRequest | StaffPartner> = {
 }
 
 function Board({ name, onSignedOut }: { name: string; onSignedOut: SignedOut }) {
-  const [tab, setTab] = useState<'requests' | 'partners'>('requests')
+  const [tab, setTab] = useState<'requests' | 'partners' | 'staff'>('requests')
   const [error, setError] = useState('')
 
   const signOut = async () => {
@@ -153,8 +227,8 @@ function Board({ name, onSignedOut }: { name: string; onSignedOut: SignedOut }) 
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-10">
         <FormError message={error} />
-        <div className="mb-6 grid w-full grid-cols-2 gap-1 rounded-md bg-sunken p-1 sm:w-80">
-          {(['requests', 'partners'] as const).map((t) => (
+        <div className="mb-6 grid w-full grid-cols-3 gap-1 rounded-md bg-sunken p-1 sm:w-96">
+          {(['requests', 'partners', 'staff'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -169,11 +243,140 @@ function Board({ name, onSignedOut }: { name: string; onSignedOut: SignedOut }) 
         </div>
         {tab === 'requests' ? (
           <WorkList key="requests" source={REQUESTS} onSignedOut={onSignedOut} />
-        ) : (
+        ) : tab === 'partners' ? (
           <WorkList key="partners" source={PARTNERS} onSignedOut={onSignedOut} />
+        ) : (
+          <Team onSignedOut={onSignedOut} />
         )}
       </main>
     </div>
+  )
+}
+
+/** Who can use dispatch, and who is waiting to be let in. */
+function Team({ onSignedOut }: { onSignedOut: SignedOut }) {
+  const [team, setTeam] = useState<TeamMember[] | null>(null)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState<string | null>(null)
+
+  const fail = (e: Error) => {
+    if (e instanceof ApiError && e.status === 401) onSignedOut('Your session has ended. Please sign in again.')
+    else setError(e.message)
+  }
+
+  const load = useCallback(async () => {
+    try {
+      setTeam(await listTeam())
+      setError('')
+    } catch (e) {
+      fail(e as Error)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const act = async (member: TeamMember, action: 'approve' | 'remove') => {
+    if (action === 'remove') {
+      const question = member.approved
+        ? `Remove ${member.name}? They will be signed out and can no longer use dispatch.`
+        : `Decline ${member.name}'s request for access?`
+      if (!window.confirm(question)) return
+    }
+    setSaving(member.id)
+    setError('')
+    try {
+      if (action === 'approve') await approveStaff(member.id)
+      else await removeStaff(member.id)
+    } catch (e) {
+      fail(e as Error)
+    } finally {
+      setSaving(null)
+      await load()
+    }
+  }
+
+  const waiting = (team ?? []).filter((m) => !m.approved)
+  const approved = (team ?? []).filter((m) => m.approved)
+
+  const list = (members: TeamMember[]) => (
+    <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+      {members.map((m) => (
+        <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5">
+          <div className="min-w-0">
+            <p className="font-medium break-words">
+              {m.name} {m.isMe && <span className="text-sm font-normal text-muted">(you)</span>}
+            </p>
+            <p className="mt-0.5 text-sm break-words text-ink-2">{m.email}</p>
+            <p className="mt-1 text-xs text-muted">
+              {m.approved ? (m.approvedBy ? `Approved by ${m.approvedBy}` : 'Added by an administrator') : `Asked ${when(m.createdAt)}`}
+            </p>
+          </div>
+          {!m.isMe && (
+            <div className="flex gap-2">
+              {!m.approved && (
+                <button
+                  onClick={() => act(m, 'approve')}
+                  disabled={saving === m.id}
+                  className="h-9 rounded-md bg-brand px-4 text-sm font-semibold text-ink hover:bg-brand-hover disabled:opacity-60"
+                >
+                  Approve
+                </button>
+              )}
+              <button
+                onClick={() => act(m, 'remove')}
+                disabled={saving === m.id}
+                className="h-9 rounded-md border border-line px-4 text-sm font-medium text-ink-2 hover:border-line-strong hover:text-ink disabled:opacity-60"
+              >
+                {m.approved ? 'Remove' : 'Decline'}
+              </button>
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+
+  return (
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">Staff</h1>
+          <p className="mt-1.5 text-sm text-muted">
+            New staff ask for access from the sign-in page. Approve only people you know work here.
+          </p>
+        </div>
+        <button
+          onClick={load}
+          aria-label="Refresh"
+          className="grid size-10 shrink-0 place-items-center rounded-md border border-line bg-surface text-ink-2 hover:border-line-strong"
+        >
+          <RefreshCw className="size-4" />
+        </button>
+      </div>
+      <div className="mt-6">
+        <FormError message={error} />
+      </div>
+      {team === null ? (
+        !error && <p className="py-20 text-center text-sm text-muted">Loading staff…</p>
+      ) : (
+        <div className="grid gap-8">
+          <section>
+            <h2 className="mb-3 text-base font-semibold">
+              Waiting for approval <span className="ml-1 font-mono text-xs text-muted">{waiting.length}</span>
+            </h2>
+            {waiting.length ? list(waiting) : <p className="text-sm text-muted">Nobody is waiting.</p>}
+          </section>
+          <section>
+            <h2 className="mb-3 text-base font-semibold">
+              Can use dispatch <span className="ml-1 font-mono text-xs text-muted">{approved.length}</span>
+            </h2>
+            {list(approved)}
+          </section>
+        </div>
+      )}
+    </>
   )
 }
 

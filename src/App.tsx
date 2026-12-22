@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 
-import { type RatingInput, type RequestInput, createPartner, createRequest, listRequests, rateRequest } from './api'
+import {
+  type Customer, type RatingInput, type RequestInput, createPartner, createRequest, currentCustomer, listRequests, rateRequest,
+} from './api'
 import QuickRequest from './screens/QuickRequest'
 import RequestTrucks from './screens/RequestTrucks'
 import ClearingForwarding from './screens/ClearingForwarding'
@@ -10,6 +12,7 @@ import CargoLead from './screens/CargoLead'
 import PartnerLead from './screens/PartnerLead'
 import Privacy from './screens/Privacy'
 import Dispatch from './screens/Dispatch'
+import { AccountContext, AccountDialog, useAccount } from './shared/reefer/Account'
 import type { NavKey } from './shared/reefer/AppShell'
 import type { ServiceRequest } from './shared/reefer/data'
 
@@ -45,7 +48,29 @@ export default function App(props: Props) {
     return () => window.removeEventListener('popstate', onBack)
   }, [])
   const Page = PAGES[path.replace(/\/$/, '')]
-  return Page ? <Page /> : <CustomerApp {...props} />
+  return Page ? (
+    <Page />
+  ) : (
+    <WithAccount>
+      <CustomerApp {...props} />
+    </WithAccount>
+  )
+}
+
+/** Who is signed in, and the dialog to sign in, sign up or sign out. */
+function WithAccount({ children }: { children: React.ReactNode }) {
+  const [customer, setCustomer] = useState<Customer | null>()
+  const [dialog, setDialog] = useState<'signin' | 'signup' | null>(null)
+  useEffect(() => {
+    currentCustomer().then(setCustomer, () => setCustomer(null))
+  }, [])
+  const close = useCallback(() => setDialog(null), [])
+  return (
+    <AccountContext.Provider value={{ customer, open: (mode = 'signin') => setDialog(mode) }}>
+      {children}
+      {dialog && <AccountDialog customer={customer} mode={dialog} onClose={close} onChange={setCustomer} />}
+    </AccountContext.Provider>
+  )
 }
 
 function CustomerApp({ start = QUICK }: Props) {
@@ -69,7 +94,12 @@ function CustomerApp({ start = QUICK }: Props) {
     setLoadError('')
     listRequests().then(setRequests, (e: Error) => setLoadError(e.message))
   }, [])
-  useEffect(load, [load])
+  // Again whenever someone signs in or out. Without an account context, as soon as the screen shows.
+  const account = useAccount()
+  const customer = account ? account.customer : null
+  useEffect(() => {
+    if (customer !== undefined) load()
+  }, [customer, load])
 
   const move = (next: string) => {
     visit.current++

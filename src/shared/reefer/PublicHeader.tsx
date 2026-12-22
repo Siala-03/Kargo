@@ -1,5 +1,6 @@
 import React from 'react'
 
+import { AccountButton } from './Account'
 import { Logo } from './Logo'
 
 type Props = {
@@ -29,6 +30,7 @@ export function PublicHeader({ onHome, onPartner, onRequests, current = 'request
           >
             My requests
           </button>
+          <AccountButton />
         </nav>
       </div>
     </header>

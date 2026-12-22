@@ -1,6 +1,7 @@
 import React from 'react'
 import { Truck, FileCheck2, ListChecks } from 'lucide-react'
 
+import { AccountButton } from './Account'
 import { ADDRESS, PHONE } from './data'
 import { Logo } from './Logo'
 
@@ -17,9 +18,12 @@ export function AppShell({ active, onNavigate, children, requestCount }: Props) 
   return (
     <div className="flex h-screen flex-col bg-page text-ink lg:flex-row">
       <aside className="flex shrink-0 flex-col bg-nav text-white lg:w-64">
-        <button onClick={() => onNavigate?.('home')} className="self-start px-4 py-3 lg:px-5 lg:py-5">
-          <Logo light />
-        </button>
+        <div className="flex items-center justify-between gap-2 pr-3">
+          <button onClick={() => onNavigate?.('home')} className="px-4 py-3 lg:px-5 lg:py-5">
+            <Logo light />
+          </button>
+          <AccountButton light />
+        </div>
 
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-3 lg:pb-0">
           {NAV.map((item) => {

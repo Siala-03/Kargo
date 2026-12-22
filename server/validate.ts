@@ -56,6 +56,59 @@ export function parseLogin(body: unknown) {
   return { email, password: input.password }
 }
 
+export const MIN_STAFF_PASSWORD = 12
+export const MIN_CUSTOMER_PASSWORD = 8
+
+export function parseStaffSignup(body: unknown) {
+  const input = object(body, 'sign-up')
+  return {
+    name: text(input.name, 'name', 120),
+    email: email(input.email),
+    password: newPassword(input.password, MIN_STAFF_PASSWORD),
+  }
+}
+
+export function parseCustomerSignup(body: unknown) {
+  const input = object(body, 'sign-up')
+  const { contactName: name, contactPhone } = contact({ contactName: input.name, contactPhone: input.phone })
+  return {
+    name,
+    phone: phoneKey(contactPhone),
+    email: optional(input.email, 'email', 200) === null ? null : email(input.email),
+    password: newPassword(input.password, MIN_CUSTOMER_PASSWORD),
+  }
+}
+
+/** Customers sign in with their phone number or their email. */
+export function parseCustomerLogin(body: unknown) {
+  const input = object(body, 'sign-in')
+  const login = text(input.login, 'phone number or email', 200)
+  if (typeof input.password !== 'string' || !input.password || input.password.length > 200) {
+    throw new InvalidInput('Enter the password.')
+  }
+  const password = input.password
+  return login.includes('@') ? { email: login.toLowerCase(), password } : { phone: phoneKey(login), password }
+}
+
+/** One way of writing each number, so 0788 123 456 and +250 788 123 456 are the same person. */
+export function phoneKey(phone: string): string {
+  let digits = phone.replace(/\D/g, '')
+  if (digits.startsWith('0')) digits = `250${digits.slice(1)}`
+  return `+${digits}`
+}
+
+function email(value: unknown): string {
+  const clean = text(value, 'email', 200).toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) throw new InvalidInput('Enter a valid email address.')
+  return clean
+}
+
+function newPassword(value: unknown, min: number): string {
+  if (typeof value !== 'string' || value.length < min) throw new InvalidInput(`Use at least ${min} characters for the password.`)
+  if (value.length > 200) throw new InvalidInput('That password is too long.')
+  return value
+}
+
 export function parseStatusChange(body: unknown, statuses: string[]) {
   const input = object(body, 'status')
   return { from: oneOf(input.from, statuses, 'status'), to: oneOf(input.to, statuses, 'status') }
