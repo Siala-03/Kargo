@@ -97,6 +97,14 @@ export const customerSignup = (input: { name: string; phone: string; email: stri
 export const customerLogin = (login: string, password: string) =>
   call<Customer>('/api/account/login', 'POST', { login, password })
 export const customerLogout = () => call('/api/account/logout', 'POST')
+export const customerForgot = (login: string) => call<{ message: string }>('/api/account/forgot', 'POST', { login })
+export const customerReset = (token: string, password: string) =>
+  call<Customer>('/api/account/reset', 'POST', { token, password })
+
+export type StaffCustomer = { id: string; name: string; phone: string; email: string | null; createdAt: string; requests: number }
+export const listCustomers = () => call<StaffCustomer[]>('/api/staff/customers')
+export const customerResetLink = (id: string) =>
+  call<{ link: string; hours: number }>(`/api/staff/customers/${encodeURIComponent(id)}/reset`, 'POST')
 
 export type TeamMember = { id: string; name: string; email: string; createdAt: string; approved: boolean; approvedBy?: string; isMe: boolean }
 export const staffSignup = (input: { name: string; email: string; password: string }) =>

@@ -16,6 +16,8 @@ if (!mail) console.warn('Email alerts are off: SMTP_USER and SMTP_PASS are not s
 
 const app = createApp(query, {
   // Keeps the function running until the email has gone, after the customer has their answer.
+  siteUrl,
+  emailCustomer: mail?.sendTo,
   sendAlerts: alerts ? () => waitUntil(alerts.notify()) : undefined,
   // Vercel sets this itself and replaces anything a visitor sends.
   clientIp: (c) => c.req.header('x-real-ip') ?? 'unknown',

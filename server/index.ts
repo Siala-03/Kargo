@@ -14,7 +14,9 @@ const siteUrl = process.env.SITE_URL?.trim() || 'http://localhost:5173'
 const alerts = mail && createAlerts(query, mail.send, `${siteUrl}/dispatch`)
 const port = Number(process.env.API_PORT ?? 3001)
 
-serve({ fetch: createApp(query, { sendAlerts: alerts?.notify }).fetch, port, hostname: '127.0.0.1' }, () => {
+const app = createApp(query, { siteUrl, emailCustomer: mail?.sendTo, sendAlerts: alerts?.notify })
+
+serve({ fetch: app.fetch, port, hostname: '127.0.0.1' }, () => {
   console.log(`API ready on http://127.0.0.1:${port}`)
   console.log(mail ? `New request alerts go to ${mail.to}` : 'Email alerts are off: SMTP_USER and SMTP_PASS are not set in .env')
   if (!alerts) return

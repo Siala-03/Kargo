@@ -17,6 +17,9 @@ New staff can also choose "Request access" on the sign-in page; someone already 
 
 Customers can create an account with their phone number (and optionally an email) from "Sign in" in the header.
 Requests they sent from that browser before signing up move into the account.
+A customer who forgets their password chooses "Forgot password?": if their account has an email, a one-hour link is emailed to them (this needs the SMTP settings in `.env`).
+Otherwise dispatch finds them in the Customers tab, makes a 24-hour reset link and sends it on WhatsApp.
+Set `SITE_URL` online if the site has its own domain, so links in emails point to it.
 
 ## Adverts
 

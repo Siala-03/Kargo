@@ -79,4 +79,10 @@ export const SCHEMA = [
   )`,
   `ALTER TABLE requests ADD COLUMN IF NOT EXISTS customer_id bigint REFERENCES customers (id) ON DELETE SET NULL`,
   `CREATE INDEX IF NOT EXISTS requests_customer_idx ON requests (customer_id, created_at DESC)`,
+  `CREATE TABLE IF NOT EXISTS customer_resets (
+    token_hash  text PRIMARY KEY,
+    customer_id bigint NOT NULL REFERENCES customers (id) ON DELETE CASCADE,
+    expires_at  timestamptz NOT NULL,
+    created_by  text
+  )`,
 ]

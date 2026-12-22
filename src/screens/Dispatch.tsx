@@ -1,11 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { CheckCircle2, ChevronDown, Inbox, Loader2, LogOut, Phone, RefreshCw, Search, Star } from 'lucide-react'
+import { CheckCircle2, ChevronDown, Copy, KeyRound, Inbox, Loader2, LogOut, Phone, RefreshCw, Search, Star } from 'lucide-react'
 
 import {
   ApiError,
+  type StaffCustomer,
   type TeamMember,
   approveStaff,
   currentStaff,
+  customerResetLink,
+  listCustomers,
   listTeam,
   listStaffPartners,
   listStaffRequests,
@@ -199,7 +202,7 @@ type Source<T extends StaffRequest | StaffPartner> = {
 }
 
 function Board({ name, onSignedOut }: { name: string; onSignedOut: SignedOut }) {
-  const [tab, setTab] = useState<'requests' | 'partners' | 'staff'>('requests')
+  const [tab, setTab] = useState<(typeof TABS)[number]>('requests')
   const [error, setError] = useState('')
 
   const signOut = async () => {
@@ -227,8 +230,8 @@ function Board({ name, onSignedOut }: { name: string; onSignedOut: SignedOut }) 
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-10">
         <FormError message={error} />
-        <div className="mb-6 grid w-full grid-cols-3 gap-1 rounded-md bg-sunken p-1 sm:w-96">
-          {(['requests', 'partners', 'staff'] as const).map((t) => (
+        <div className="mb-6 grid w-full grid-cols-4 gap-1 rounded-md bg-sunken p-1 sm:w-[30rem]">
+          {TABS.map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -245,11 +248,163 @@ function Board({ name, onSignedOut }: { name: string; onSignedOut: SignedOut }) 
           <WorkList key="requests" source={REQUESTS} onSignedOut={onSignedOut} />
         ) : tab === 'partners' ? (
           <WorkList key="partners" source={PARTNERS} onSignedOut={onSignedOut} />
+        ) : tab === 'customers' ? (
+          <Customers onSignedOut={onSignedOut} />
         ) : (
           <Team onSignedOut={onSignedOut} />
         )}
       </main>
     </div>
+  )
+}
+
+const TABS = ['requests', 'partners', 'customers', 'staff'] as const
+
+/** Customers with an account, and a way to let one back in who forgot their password. */
+function Customers({ onSignedOut }: { onSignedOut: SignedOut }) {
+  const [customers, setCustomers] = useState<StaffCustomer[] | null>(null)
+  const [error, setError] = useState('')
+  const [search, setSearch] = useState('')
+  const [reset, setReset] = useState<{ id: string; link: string; hours: number } | null>(null)
+  const [making, setMaking] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
+
+  const fail = (e: Error) => {
+    if (e instanceof ApiError && e.status === 401) onSignedOut('Your session has ended. Please sign in again.')
+    else setError(e.message)
+  }
+
+  const load = useCallback(async () => {
+    try {
+      setCustomers(await listCustomers())
+      setError('')
+    } catch (e) {
+      fail(e as Error)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const makeLink = async (customer: StaffCustomer) => {
+    setMaking(customer.id)
+    setError('')
+    setCopied(false)
+    try {
+      setReset({ id: customer.id, ...(await customerResetLink(customer.id)) })
+    } catch (e) {
+      fail(e as Error)
+    } finally {
+      setMaking(null)
+    }
+  }
+
+  const words = search.trim().toLowerCase()
+  const digits = words.replace(/\D/g, '')
+  const visible = (customers ?? []).filter(
+    (u) =>
+      u.name.toLowerCase().includes(words) ||
+      (u.email ?? '').includes(words) ||
+      (digits.length > 2 && u.phone.includes(digits.replace(/^0/, '')))
+  )
+
+  return (
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">Customers</h1>
+          <p className="mt-1.5 text-sm text-muted">
+            People with an account. If one forgot their password and has no email, send them a reset link.
+          </p>
+        </div>
+        <div className="flex w-full gap-2 sm:w-auto">
+          <label className="relative flex-1 sm:w-72">
+            <Search className="absolute top-3 left-3 size-4 text-muted" />
+            <input
+              type="search"
+              aria-label="Search customers"
+              placeholder="Name, phone or email"
+              className={`${inputClass} pl-9`}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
+          <button
+            onClick={load}
+            aria-label="Refresh"
+            className="grid size-10 shrink-0 place-items-center rounded-md border border-line bg-surface text-ink-2 hover:border-line-strong"
+          >
+            <RefreshCw className="size-4" />
+          </button>
+        </div>
+      </div>
+      <div className="mt-6">
+        <FormError message={error} />
+      </div>
+      {customers === null ? (
+        !error && <p className="py-20 text-center text-sm text-muted">Loading customers…</p>
+      ) : visible.length === 0 ? (
+        <div className="flex flex-col items-center py-20 text-center">
+          <Inbox className="size-8 text-muted" />
+          <p className="mt-3 text-sm text-muted">{words ? 'No customers match your search.' : 'No customer has an account yet.'}</p>
+        </div>
+      ) : (
+        <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+          {visible.map((u) => (
+            <li key={u.id} className="p-4 sm:px-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-medium break-words">{u.name}</p>
+                  <p className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-ink-2">
+                    <a href={`tel:${u.phone}`} className="font-mono text-[13px] text-brand-text hover:text-brand-ink">
+                      {u.phone}
+                    </a>
+                    {u.email && <span className="break-all">{u.email}</span>}
+                  </p>
+                  <p className="mt-1 text-xs text-muted">
+                    Joined {when(u.createdAt)} · {u.requests} {u.requests === 1 ? 'request' : 'requests'}
+                  </p>
+                </div>
+                <button
+                  onClick={() => makeLink(u)}
+                  disabled={making === u.id}
+                  className="flex h-9 items-center gap-2 rounded-md border border-line px-3.5 text-sm font-medium text-ink-2 hover:border-line-strong hover:text-ink disabled:opacity-60"
+                >
+                  {making === u.id ? <Loader2 className="size-4 animate-spin" /> : <KeyRound className="size-4" />} Reset link
+                </button>
+              </div>
+              {reset?.id === u.id && (
+                <div className="mt-4 rounded-md bg-sunken/60 p-4 text-sm">
+                  <p className="text-ink-2">
+                    Send this link only to {u.name.split(' ')[0]}, at {u.phone}. It works once, for {reset.hours} hours.
+                  </p>
+                  <p className="mt-2 font-mono text-xs break-all">{reset.link}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      onClick={() => navigator.clipboard.writeText(reset.link).then(() => setCopied(true), () => setCopied(false))}
+                      className="flex h-9 items-center gap-2 rounded-md border border-line bg-surface px-3.5 font-medium hover:border-line-strong"
+                    >
+                      <Copy className="size-4" /> {copied ? 'Copied' : 'Copy link'}
+                    </button>
+                    <a
+                      href={`https://wa.me/${u.phone.replace(/\D/g, '')}?text=${encodeURIComponent(
+                        `Hello ${u.name.split(' ')[0]}, here is your link to choose a new Kagoline password. It works once, for ${reset.hours} hours: ${reset.link}`
+                      )}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex h-9 items-center rounded-md bg-brand px-3.5 font-semibold text-ink hover:bg-brand-hover"
+                    >
+                      Send on WhatsApp
+                    </a>
+                  </div>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   )
 }
 

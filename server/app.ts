@@ -6,6 +6,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
 import { PHONE } from '../src/shared/reefer/data.ts'
 import { accountRoutes, customerOf } from './accounts.ts'
+import type { Email } from './alerts.ts'
 import { clearExpiredLimits, createLimit } from './limits.ts'
 import { COLUMNS, readJson, toServiceRequest } from './requests.ts'
 import { staffRoutes } from './staff.ts'
@@ -22,9 +23,16 @@ type Options = {
   sendAlerts?: () => unknown
   /** The visitor's address, which spam limits are counted by. */
   clientIp?: (c: Context) => string
+  /** Emails a customer, such as a password reset link. Off when email isn't set up. */
+  emailCustomer?: (address: string, email: Email) => Promise<unknown>
+  /** Where the website is, for links in messages. */
+  siteUrl?: string
 }
 
-export function createApp(query: Query, { sendAlerts, clientIp = () => 'local' }: Options = {}) {
+export function createApp(
+  query: Query,
+  { sendAlerts, clientIp = () => 'local', emailCustomer, siteUrl = 'http://localhost:5173' }: Options = {}
+) {
   const app = new Hono().basePath('/api')
 
   // Generous, as mobile networks put many customers behind one address.
@@ -114,8 +122,8 @@ export function createApp(query: Query, { sendAlerts, clientIp = () => 'local' }
     return c.json(toServiceRequest(rows[0]))
   })
 
-  app.route('/account', accountRoutes(query, { clientIp, visitorOf: ownerOf, endVisit }))
-  app.route('/staff', staffRoutes(query, clientIp, sendAlerts))
+  app.route('/account', accountRoutes(query, { clientIp, visitorOf: ownerOf, endVisit, emailCustomer, siteUrl }))
+  app.route('/staff', staffRoutes(query, { clientIp, sendAlerts, siteUrl }))
 
   app.get('/health', (c) => c.json({ ok: true }))
 

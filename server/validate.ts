@@ -82,12 +82,28 @@ export function parseCustomerSignup(body: unknown) {
 /** Customers sign in with their phone number or their email. */
 export function parseCustomerLogin(body: unknown) {
   const input = object(body, 'sign-in')
-  const login = text(input.login, 'phone number or email', 200)
+  const who = parseWho(input.login)
   if (typeof input.password !== 'string' || !input.password || input.password.length > 200) {
     throw new InvalidInput('Enter the password.')
   }
-  const password = input.password
-  return login.includes('@') ? { email: login.toLowerCase(), password } : { phone: phoneKey(login), password }
+  return { ...who, password: input.password }
+}
+
+/** Which customer forgot their password. */
+export function parseForgot(body: unknown) {
+  return parseWho(object(body, 'request').login)
+}
+
+export function parseReset(body: unknown) {
+  const input = object(body, 'new password')
+  const token = typeof input.token === 'string' ? input.token.trim() : ''
+  if (!/^[\w-]{20,100}$/.test(token)) throw new InvalidInput('This link is not complete. Open it again from the message you were sent.')
+  return { token, password: newPassword(input.password, MIN_CUSTOMER_PASSWORD) }
+}
+
+function parseWho(value: unknown): { email: string } | { phone: string } {
+  const login = text(value, 'phone number or email', 200)
+  return login.includes('@') ? { email: login.toLowerCase() } : { phone: phoneKey(login) }
 }
 
 /** One way of writing each number, so 0788 123 456 and +250 788 123 456 are the same person. */

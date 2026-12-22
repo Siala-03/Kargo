@@ -1,6 +1,7 @@
 import { type Context, Hono, type MiddlewareHandler } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
+import { RESET_HOURS, createResetLink } from './accounts.ts'
 import type { Query } from './app.ts'
 import { createLimit } from './limits.ts'
 import { hashPassword, hashToken, newToken, verifyPassword } from './passwords.ts'
@@ -18,7 +19,9 @@ const TEAM_COLUMNS = 'id, name, email, created_at, approved_at, approved_by'
 
 type Env = { Variables: { staffId: string; staffName: string } }
 
-export function staffRoutes(query: Query, clientIp: (c: Context) => string, sendAlerts?: () => unknown) {
+type Options = { clientIp: (c: Context) => string; sendAlerts?: () => unknown; siteUrl: string }
+
+export function staffRoutes(query: Query, { clientIp, sendAlerts, siteUrl }: Options) {
   const app = new Hono<Env>()
   // Each attempt counts before it is checked, so parallel guesses can't slip past.
   // Mostly by address as well as email, so a stranger can't lock staff out.
@@ -120,6 +123,32 @@ export function staffRoutes(query: Query, clientIp: (c: Context) => string, send
     const rows = await query('DELETE FROM staff WHERE id = $1 RETURNING id', [id])
     if (!rows.length) return c.json({ error: 'Someone else just changed this person. The list has been refreshed.' }, 409)
     return c.json({ ok: true })
+  })
+
+  app.get('/customers', requireStaff, async (c) => {
+    const rows = await query(
+      `SELECT u.id, u.name, u.phone, u.email, u.created_at, count(r.id)::int AS requests
+       FROM customers u LEFT JOIN requests r ON r.customer_id = u.id
+       GROUP BY u.id ORDER BY u.created_at DESC LIMIT 1000`
+    )
+    return c.json(
+      rows.map((row) => ({
+        id: String(row.id),
+        name: String(row.name),
+        phone: String(row.phone),
+        email: (row.email as string) ?? null,
+        createdAt: new Date(row.created_at as string | Date).toISOString(),
+        requests: Number(row.requests),
+      }))
+    )
+  })
+
+  /** For a customer who forgot their password and has no email: staff send them this link themselves. */
+  app.post('/customers/:id/reset', requireStaff, async (c) => {
+    const [customer] = await query('SELECT id FROM customers WHERE id = $1', [whole(c.req.param('id'))])
+    if (!customer) return c.json({ error: 'This customer no longer exists.' }, 404)
+    const link = await createResetLink(query, customer.id, RESET_HOURS.staff, siteUrl, c.get('staffName'))
+    return c.json({ link, hours: RESET_HOURS.staff })
   })
 
   app.get('/requests', requireStaff, async (c) => {

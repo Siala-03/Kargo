@@ -12,6 +12,7 @@ import CargoLead from './screens/CargoLead'
 import PartnerLead from './screens/PartnerLead'
 import Privacy from './screens/Privacy'
 import Dispatch from './screens/Dispatch'
+import ResetPassword from './screens/ResetPassword'
 import { AccountContext, AccountDialog, useAccount } from './shared/reefer/Account'
 import type { NavKey } from './shared/reefer/AppShell'
 import type { ServiceRequest } from './shared/reefer/data'
@@ -38,6 +39,7 @@ const PAGES: Record<string, React.ComponentType> = {
   '/cargo': CargoLead,
   '/partners': PartnerLead,
   '/privacy': Privacy,
+  '/reset-password': ResetPassword,
 }
 
 export default function App(props: Props) {

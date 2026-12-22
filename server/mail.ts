@@ -1,9 +1,17 @@
 import nodemailer from 'nodemailer'
 
-import type { SendEmail } from './alerts.ts'
+import type { Email, SendEmail } from './alerts.ts'
+
+type Mail = {
+  /** To dispatch. */
+  send: SendEmail
+  to: string
+  /** To anyone else, such as a customer. */
+  sendTo: (address: string, email: Email) => Promise<unknown>
+}
 
 /** Sends mail with the SMTP settings in .env, or null when they are not filled in. */
-export function connectMail(): { send: SendEmail; to: string } | null {
+export function connectMail(): Mail | null {
   const user = process.env.SMTP_USER?.trim()
   const pass = process.env.SMTP_PASS?.trim()
   if (!user || !pass) return null
@@ -23,8 +31,10 @@ export function connectMail(): { send: SendEmail; to: string } | null {
     greetingTimeout: 15_000,
     socketTimeout: 30_000,
   })
+  const from = (name: string) => ({ name, address: process.env.SMTP_FROM?.trim() || user })
   return {
     to,
-    send: (email) => transport.sendMail({ from: { name: 'Kagoline requests', address: process.env.SMTP_FROM?.trim() || user }, to, ...email }),
+    send: (email) => transport.sendMail({ from: from('Kagoline requests'), to, ...email }),
+    sendTo: (address, email) => transport.sendMail({ from: from('Kagoline'), to: address, ...email }),
   }
 }

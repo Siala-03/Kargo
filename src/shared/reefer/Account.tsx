@@ -1,10 +1,10 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import { Loader2, LogOut, UserRound, X } from 'lucide-react'
 
-import { type Customer, customerLogin, customerLogout, customerSignup } from '../../api'
+import { type Customer, customerForgot, customerLogin, customerLogout, customerSignup } from '../../api'
 import { Field, FormError, SpamTrap, inputClass } from './Field'
 
-const MIN_PASSWORD = 8
+export const MIN_PASSWORD = 8
 
 type Account = {
   /** Undefined while loading, null when signed out. */
@@ -12,7 +12,7 @@ type Account = {
   open: (mode?: Mode) => void
 }
 
-type Mode = 'signin' | 'signup'
+type Mode = 'signin' | 'signup' | 'forgot'
 
 /** Given by the customer app. Absent elsewhere, such as when a screen is shown on its own. */
 export const AccountContext = createContext<Account | null>(null)
@@ -47,6 +47,7 @@ export function AccountDialog({ customer, mode: initialMode, onClose, onChange }
   const [mode, setMode] = useState(initialMode)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -69,6 +70,15 @@ export function AccountDialog({ customer, mode: initialMode, onClose, onChange }
   const submit = (form: HTMLFormElement) => {
     const data = new FormData(form)
     const value = (name: string) => String(data.get(name) ?? '')
+    if (mode === 'forgot') {
+      setBusy(true)
+      setError('')
+      customerForgot(value('login')).then(
+        ({ message }) => setNotice(message),
+        (e: Error) => setError(e.message)
+      ).finally(() => setBusy(false))
+      return
+    }
     run(async () => {
       if (mode === 'signin') return customerLogin(value('login'), value('password'))
       if (value('password') !== value('again')) throw new Error('The passwords do not match.')
@@ -79,6 +89,7 @@ export function AccountDialog({ customer, mode: initialMode, onClose, onChange }
   const switchTo = (next: Mode) => {
     setMode(next)
     setError('')
+    setNotice('')
   }
 
   const signup = mode === 'signup'
@@ -130,6 +141,42 @@ export function AccountDialog({ customer, mode: initialMode, onClose, onChange }
               {busy ? <Loader2 className="size-4 animate-spin" /> : <LogOut className="size-4" />} Sign out
             </button>
           </>
+        ) : mode === 'forgot' ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              submit(e.currentTarget)
+            }}
+          >
+            <h2 id="account-title" className="text-xl font-semibold tracking-tight">
+              Forgot your password?
+            </h2>
+            {notice ? (
+              <p role="status" className="mt-4 rounded-md bg-ok-soft px-3 py-2.5 text-sm text-ink">
+                {notice}
+              </p>
+            ) : (
+              <>
+                <p className="mt-1 text-sm text-muted">We will send a link to choose a new one to the email on your account.</p>
+                <div className="mt-6 grid gap-4">
+                  <Field label="Phone number or email">
+                    <input name="login" required autoComplete="username" className={inputClass} />
+                  </Field>
+                </div>
+                <div className="mt-6">
+                  <FormError message={error} />
+                </div>
+                <button type="submit" disabled={busy} className={button}>
+                  {busy && <Loader2 className="size-4 animate-spin" />} Send link
+                </button>
+              </>
+            )}
+            <p className="mt-5 text-center text-sm text-muted">
+              <button type="button" onClick={() => switchTo('signin')} className="font-medium text-brand-text hover:text-brand-ink">
+                Back to sign in
+              </button>
+            </p>
+          </form>
         ) : (
           <form
             onSubmit={(e) => {
@@ -179,6 +226,15 @@ export function AccountDialog({ customer, mode: initialMode, onClose, onChange }
                 </Field>
               )}
             </div>
+            {!signup && (
+              <button
+                type="button"
+                onClick={() => switchTo('forgot')}
+                className="mt-2 text-sm font-medium text-brand-text hover:text-brand-ink"
+              >
+                Forgot password?
+              </button>
+            )}
             {signup && <SpamTrap />}
             <div className="mt-6">
               <FormError message={error} />

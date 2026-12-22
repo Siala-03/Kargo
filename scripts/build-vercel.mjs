@@ -64,7 +64,7 @@ await json(`${out}/config.json`, {
     },
     { src: '/assets/(.*)', headers: { 'Cache-Control': 'public, max-age=31536000, immutable' }, continue: true },
     { src: '/api/(.*)', dest: '/api' },
-    { src: '/dispatch/?', headers: { 'X-Robots-Tag': 'noindex' }, dest: '/index.html' },
+    { src: '/(?:dispatch|reset-password)/?', headers: { 'X-Robots-Tag': 'noindex' }, dest: '/index.html' },
     // The other pages in `PAGES` in src/App.tsx.
     { src: '/(?:cargo|partners|privacy)/?', dest: '/index.html' },
     { handle: 'filesystem' },
