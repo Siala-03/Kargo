@@ -48,6 +48,9 @@ export function AppShell({ active, onNavigate, children, requestCount }: Props) 
             <div className="mt-0.5 font-mono text-[13px] text-white">{PHONE}</div>
             <div className="mt-1.5">{ADDRESS}</div>
           </div>
+          <a href="/dispatch" className="mt-3 block px-1 text-xs text-white/50 hover:text-white">
+            Staff sign in
+          </a>
         </div>
       </aside>
 
